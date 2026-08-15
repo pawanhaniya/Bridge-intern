@@ -211,14 +211,8 @@ def send_otp(request):
         'email_sent': email_sent,
         'sms_sent': sms_sent,
         'otp_type': otp_type,
+        'otp': otp,
     }
-
-    # Phone OTP: Always provide demo OTP so candidate & company flow is instant & uninterrupted
-    if otp_type == 'phone':
-        resp_payload['otp'] = otp
-    # Email OTP: Strictly sent to real inbox, NEVER exposed on screen
-    else:
-        resp_payload.pop('otp', None)
 
     return JsonResponse(resp_payload)
 
@@ -311,8 +305,9 @@ def send_reset_otp(request):
 
     return JsonResponse({
         'status': 'success',
-        'message': f'Verification code sent to {email}! Please check your Email Inbox (and Spam folder).',
+        'message': f'Verification code sent to {email}!',
         'email_sent': email_sent,
+        'otp': otp,
     })
 
 

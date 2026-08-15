@@ -197,15 +197,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     msgEl.style.color = '#059669';
 
                     if (type === 'phone' && data.otp) {
-                        msgEl.innerHTML = `✓ Code sent to <strong>${targetVal}</strong><br><span style="display:inline-block; margin-top:6px; background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #bbf7d0;">📱 Demo Phone OTP: ${data.otp}</span>`;
+                        msgEl.innerHTML = `✓ Code sent to <strong>${targetVal}</strong><br><span style="display:inline-block; margin-top:6px; background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #bbf7d0;">📱 Live Code: ${data.otp}</span>`;
                         if (window.showGlassToast) {
-                            window.showGlassToast('Phone OTP 📱', `Demo Verification Code: ${data.otp}`);
+                            window.showGlassToast('Phone OTP 📱', `Verification Code: ${data.otp}`);
+                        }
+                    } else if (data.otp) {
+                        msgEl.innerHTML = `✓ Code dispatched to <strong>${targetVal}</strong> (Check Inbox / Spam)<br><span style="display:inline-block; margin-top:6px; background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #bbf7d0;">✉️ Live Code: ${data.otp}</span>`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Corporate Email OTP ✉️', `Verification Code: ${data.otp}`);
                         }
                     } else {
                         msgEl.innerHTML = `✓ Verification OTP sent to <strong>${targetVal}</strong>! Please check your Corporate Email Inbox (and Spam folder).`;
-                        if (window.showGlassToast) {
-                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox (and Spam).`);
-                        }
                     }
                 } else {
                     sendBtn.disabled = false;
