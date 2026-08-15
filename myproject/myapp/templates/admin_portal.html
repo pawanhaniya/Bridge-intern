@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Control Center | Bridge Internship Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 32px;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    background: #ffffff;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .admin-table th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .admin-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-body);
+    vertical-align: middle;
+  }
+
+  .admin-table tr:hover td {
+    background: #f8fafc;
+  }
+
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-approved { background: #ecfdf5; color: #065f46; }
+  .badge-rejected { background: #fee2e2; color: #991b1b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="perspective-container">
+    <!-- Admin Header -->
+    <div class="glass-panel reveal-3d" style="padding: 24px 30px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-left: 4px solid #4f46e5;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                <span style="font-size: 24px;">🛡️</span>
+                <h1 style="font-family: var(--font-display); font-size: 24px; font-weight: 800; color: #0f172a; margin: 0;">
+                    Administrator Control Center
+                </h1>
+                <span class="badge badge-tech">Super Admin</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                Logged in as <strong>{{ request.session.admin_email|default:'ps8824039149@gmail.com' }}</strong> &bull; Review company postings &amp; manage YouTube courses / study notes
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <a href="{% url 'admin_sync_all_notes' %}" class="btn-material btn-secondary btn-pill" title="Re-match all internships with latest Skill Notes & YouTube Video Library">
+                🔄 Sync Notes &amp; Videos
+            </a>
+            <a href="{% url 'admin_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">
+                🚪 Sign Out
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        <div style="margin-bottom: 24px;">
+            {% for message in messages %}
+                <div style="padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% elif message.tags == 'warning' %}background: #fef3c7; color: #92400e; border: 1px solid #fde68a;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Admin KPI Cards -->
+    <div class="admin-grid reveal-3d reveal-delay-1">
+        <div class="glass-panel" style="padding: 20px;">
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Pending Approvals</div>
+            <div style="font-size: 30px; font-weight: 800; color: #d97706; margin: 4px 0;">{{ pending_count }} Roles</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Requires review before student launch</div>
+        </div>
+
+        <div class="glass-panel" style="padding: 20px;">
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Live Approved Roles</div>
+            <div style="font-size: 30px; font-weight: 800; color: #059669; margin: 4px 0;">{{ approved_count }} Live</div>
+            <div style="font-size: 11px; color: #059669; font-weight: 600;">Visible on Student Dashboard</div>
+        </div>
+
+        <div class="glass-panel" style="padding: 20px;">
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Registered Students</div>
+            <div style="font-size: 30px; font-weight: 800; color: #4f46e5; margin: 4px 0;">{{ students_count }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Active candidates with profiles</div>
+        </div>
+
+        <div class="glass-panel" style="padding: 20px;">
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Partner Companies</div>
+            <div style="font-size: 30px; font-weight: 800; color: #0284c7; margin: 4px 0;">{{ companies_count }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Registered employers</div>
+        </div>
+    </div>
+
+    <!-- SECTION 1: Company Postings Approval Table -->
+    <section class="glass-panel reveal-3d reveal-delay-2" style="padding: 28px; margin-bottom: 36px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">
+                    📋 Company Posted Internships &amp; Approval Queue
+                </h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                    Approve company postings and configure Free Notes &amp; YouTube Video Course links.
+                </p>
+            </div>
+            <span class="badge badge-tech">{{ total_internships }} Total Listings</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Role &amp; Company</th>
+                        <th>Domain</th>
+                        <th>Required Skills</th>
+                        <th>Stipend</th>
+                        <th>Free Notes &amp; YouTube Links</th>
+                        <th>Status</th>
+                        <th>Approval Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for internship in internships %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: #0f172a;">{{ internship.title }}</div>
+                            <div style="font-size: 12px; color: var(--text-muted);">🏢 {{ internship.display_company_name }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if internship.domain == 'Tech' %}badge-tech{% elif internship.domain == 'Marketing' %}badge-marketing{% elif internship.domain == 'Design' %}badge-design{% else %}badge-nontech{% endif %}">
+                                {{ internship.domain }}
+                            </span>
+                        </td>
+                        <td style="max-width: 180px; font-size: 12px; color: var(--text-muted);">
+                            {{ internship.skills }}
+                        </td>
+                        <td style="font-weight: 700; color: #059669;">
+                            ₹ {{ internship.stipend }}
+                        </td>
+                        <td style="min-width: 260px;">
+                            <form method="POST" action="{% url 'admin_update_internship_notes' internship.id %}" style="display: flex; flex-direction: column; gap: 6px;">
+                                {% csrf_token %}
+                                <div style="display: flex; gap: 4px; align-items: center;">
+                                    <span style="font-size: 11px; width: 45px; color: #4f46e5; font-weight: 700;">Notes:</span>
+                                    <input type="url" name="notes_url" value="{{ internship.courses|default:'' }}" placeholder="Notes URL..." class="form-control" style="font-size: 11px; padding: 4px 8px;">
+                                </div>
+                                <div style="display: flex; gap: 4px; align-items: center;">
+                                    <span style="font-size: 11px; width: 45px; color: #dc2626; font-weight: 700;">Video:</span>
+                                    <input type="url" name="video_url" value="{{ internship.video_url|default:'' }}" placeholder="YouTube URL..." class="form-control" style="font-size: 11px; padding: 4px 8px;">
+                                    <button type="submit" class="btn-material btn-secondary" style="padding: 4px 8px; font-size: 11px; flex-shrink: 0;" title="Save Links">💾</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td>
+                            {% if internship.is_approved %}
+                                <span class="badge badge-approved">✓ Approved</span>
+                            {% elif internship.status == 'Rejected' %}
+                                <span class="badge badge-rejected">✗ Rejected</span>
+                            {% else %}
+                                <span class="badge badge-pending">⏳ Pending Review</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                {% if not internship.is_approved %}
+                                    <a href="{% url 'admin_approve_internship' internship.id %}" class="btn-material btn-accent btn-pill" style="padding: 4px 12px; font-size: 11px; text-decoration: none;">
+                                        ✅ Approve
+                                    </a>
+                                {% endif %}
+
+                                {% if internship.status != 'Rejected' %}
+                                    <a href="{% url 'admin_reject_internship' internship.id %}" class="btn-material btn-secondary btn-pill" style="padding: 4px 10px; font-size: 11px; color: #991b1b; text-decoration: none;">
+                                        ❌ Reject
+                                    </a>
+                                {% endif %}
+
+                                <a href="{% url 'admin_delete_internship' internship.id %}" onclick="return confirm('Are you sure you want to delete this internship permanently?');" class="btn-material btn-secondary btn-pill" style="padding: 4px 10px; font-size: 11px; color: var(--danger); text-decoration: none;">
+                                    🗑️
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            No company internships found in the queue.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- SECTION 2: Skill Notes & YouTube Video Library Manager -->
+    <section class="glass-panel reveal-3d reveal-delay-3" style="padding: 28px; margin-bottom: 40px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">
+                    📚 Skill Resources Library (Notes &amp; YouTube Courses)
+                </h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                    Map skill keywords to <strong>Free Notes</strong> &amp; <strong>YouTube Full Courses</strong>. New internships automatically link to these resources!
+                </p>
+            </div>
+        </div>
+
+        <!-- Add New Skill Resource Form -->
+        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: #4f46e5; margin-bottom: 12px;">➕ Add / Update Skill Resources</h3>
+            <form method="POST" action="{% url 'admin_add_skill_note' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px; gap: 12px; align-items: end;">
+                {% csrf_token %}
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" style="margin-bottom: 4px;">Skill Name *</label>
+                    <input type="text" name="skill_name" class="form-control" placeholder="e.g. Python, React, Flutter, SQL" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" style="margin-bottom: 4px;">Free Notes / Tutorial URL *</label>
+                    <input type="url" name="notes_url" class="form-control" placeholder="https://www.w3schools.com/python/" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" style="margin-bottom: 4px;">YouTube Course Video URL</label>
+                    <input type="url" name="video_url" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" style="margin-bottom: 4px;">Domain Category</label>
+                    <select name="domain" class="form-control">
+                        <option value="Tech">Tech</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Design">Design</option>
+                        <option value="Non-Tech">Non-Tech</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-material btn-primary" style="height: 42px;">
+                    Save Resource
+                </button>
+            </form>
+        </div>
+
+        <!-- Skill Resources Table -->
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Skill Keyword</th>
+                        <th>Domain</th>
+                        <th>Free Notes Link</th>
+                        <th>YouTube Video Course</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for note in skill_notes %}
+                    <tr>
+                        <td style="font-weight: 700; color: #4f46e5;">{{ note.skill_name }}</td>
+                        <td><span class="badge badge-tech">{{ note.domain|default:"General" }}</span></td>
+                        <td>
+                            <a href="{{ note.notes_url }}" target="_blank" style="color: #0284c7; text-decoration: none; font-size: 12px;">
+                                📘 Notes ↗
+                            </a>
+                        </td>
+                        <td>
+                            {% if note.video_url %}
+                                <a href="{{ note.video_url }}" target="_blank" style="color: #dc2626; text-decoration: none; font-size: 12px; font-weight: 600;">
+                                    ▶ YouTube Course ↗
+                                </a>
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 11px;">Auto Search</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'admin_delete_skill_note' note.id %}" onclick="return confirm('Remove resource for {{ note.skill_name }}?');" class="btn-material btn-secondary btn-pill" style="padding: 4px 10px; font-size: 11px; color: var(--danger); text-decoration: none;">
+                                🗑️ Delete
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-muted);">
+                            No skill resources added yet. Use the form above to add your first resource!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

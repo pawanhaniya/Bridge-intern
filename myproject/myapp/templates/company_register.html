@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Company Onboarding | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="display: flex; justify-content: center; align-items: center; padding: 20px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="width: 100%; max-width: 680px; padding: 44px 36px; border-radius: var(--radius-xl); border-top: 4px solid #059669;">
+        <div class="tilt-card-content">
+            <div style="text-align: center; margin-bottom: 32px;">
+                <div style="width: 58px; height: 58px; margin: 0 auto 16px auto; border-radius: 18px; background: linear-gradient(135deg, #059669, #10b981); color: white; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.3);">
+                    🏢
+                </div>
+                <h1 style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">Register Your Organization</h1>
+                <p style="font-size: 14px; color: var(--text-muted); max-width: 500px; margin: 0 auto;">
+                    Partner with Bridge to post verified internships, review student CVs, and hire top campus talent.
+                </p>
+            </div>
+
+            {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div style="padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'company_register' %}" enctype="multipart/form-data" id="companyRegisterForm">
+                {% csrf_token %}
+
+                <!-- Company Details -->
+                <div style="margin-bottom: 24px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">1. Organization Info &amp; Verification</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="company_name">Company / Organization Name *</label>
+                            <input type="text" id="company_name" name="company_name" class="form-control" placeholder="e.g. Acme Tech Solutions" required>
+                        </div>
+                        
+                        <!-- Official Corporate Email with OTP -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="email" style="margin: 0;">Official Corporate Email *</label>
+                                <span id="compEmailVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="email" id="email" name="email" class="form-control" placeholder="example@gmail.com" required>
+                                <button type="button" id="sendCompEmailOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Email OTP Verification Box -->
+                            <div id="compEmailOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit verification code:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="compEmailOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyCompEmailOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="compEmailOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <!-- HR Phone with OTP -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="phone" style="margin: 0;">HR Contact Number *</label>
+                                <span id="compPhoneVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="phone" name="phone" class="form-control" placeholder="+91 9876543210" required>
+                                <button type="button" id="sendCompPhoneOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Phone OTP Verification Box -->
+                            <div id="compPhoneOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit SMS code:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="compPhoneOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyCompPhoneOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="compPhoneOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="website">Company Website</label>
+                            <input type="url" id="website" name="website" class="form-control" placeholder="https://www.company.com">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="industry">Primary Industry / Domain *</label>
+                        <select id="industry" name="industry" class="form-control" required>
+                            <option value="">Select Industry</option>
+                            <option value="Tech">💻 Information Technology &amp; Software</option>
+                            <option value="Medical">🩺 Healthcare &amp; Pharmaceuticals</option>
+                            <option value="Agriculture">🌱 Agriculture &amp; Agritech</option>
+                            <option value="Arts">🎭 Media, Arts &amp; Entertainment</option>
+                            <option value="Management">🏛️ Finance, Consulting &amp; Management</option>
+                            <option value="Manufacturing">🏭 Manufacturing &amp; Core Engineering</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Verification Attachments -->
+                <div style="margin-bottom: 24px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">2. Branding &amp; Verification Documents</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="logo">🏢 Company Logo (JPG/PNG)</label>
+                            <input type="file" id="logo" name="logo" class="form-control" accept="image/*">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="registration_doc">📑 Registration / CIN Document</label>
+                            <input type="file" id="registration_doc" name="registration_doc" class="form-control" accept=".pdf,.jpg,.png">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Credentials -->
+                <div style="margin-bottom: 28px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">3. Portal Password</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Create Secure Password *</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="At least 6 characters" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-material btn-accent" style="width: 100%; padding: 14px; font-size: 16px;">
+                    Submit Company Registration &rarr;
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 24px; font-size: 14px; color: var(--text-muted);">
+                Already registered? 
+                <a href="{% url 'company_login' %}" style="color: #059669; font-weight: 700; text-decoration: none;">Sign In to Company Portal</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    function handleCompOtpFlow(type, inputId, sendBtnId, boxId, otpInputId, verifyBtnId, badgeId, msgId) {
+        const inputEl = document.getElementById(inputId);
+        const sendBtn = document.getElementById(sendBtnId);
+        const box = document.getElementById(boxId);
+        const otpInput = document.getElementById(otpInputId);
+        const verifyBtn = document.getElementById(verifyBtnId);
+        const badge = document.getElementById(badgeId);
+        const msgEl = document.getElementById(msgId);
+
+        sendBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            if (!targetVal) {
+                alert(`Please enter official ${type} first!`);
+                inputEl.focus();
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "send_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    box.style.display = 'block';
+                    sendBtn.textContent = 'Resend OTP';
+                    sendBtn.disabled = false;
+                    msgEl.style.color = '#059669';
+
+                    if (type === 'phone' && data.otp) {
+                        msgEl.innerHTML = `✓ Code sent to <strong>${targetVal}</strong><br><span style="display:inline-block; margin-top:6px; background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #bbf7d0;">📱 Demo Phone OTP: ${data.otp}</span>`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Phone OTP 📱', `Demo Verification Code: ${data.otp}`);
+                        }
+                    } else {
+                        msgEl.innerHTML = `✓ Verification OTP sent to <strong>${targetVal}</strong>! Please check your Corporate Email Inbox (and Spam folder).`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox (and Spam).`);
+                        }
+                    }
+                } else {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Send OTP';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Error sending OTP.';
+                }
+            } catch (err) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send OTP';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Server connection error.';
+            }
+        });
+
+        verifyBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            const otpCode = otpInput.value.trim();
+
+            if (!otpCode || otpCode.length < 4) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Please enter the 6-digit OTP code.';
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('otp_code', otpCode);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "verify_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    badge.style.display = 'inline-block';
+                    box.style.display = 'none';
+                    sendBtn.style.display = 'none';
+                    inputEl.readOnly = true;
+                    inputEl.style.background = '#f0fdf4';
+                    inputEl.style.borderColor = '#86efac';
+                    if (window.showGlassToast) {
+                        window.showGlassToast('Verified ✓', `${type.toUpperCase()} verified successfully!`);
+                    }
+                } else {
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = 'Verify OTP';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Invalid OTP code.';
+                }
+            } catch (err) {
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify OTP';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Verification error.';
+            }
+        });
+    }
+
+    // Initialize Company Email OTP
+    handleCompOtpFlow('email', 'email', 'sendCompEmailOtpBtn', 'compEmailOtpBox', 'compEmailOtpInput', 'verifyCompEmailOtpBtn', 'compEmailVerifiedBadge', 'compEmailOtpMsg');
+
+    // Initialize Company Phone OTP
+    handleCompOtpFlow('phone', 'phone', 'sendCompPhoneOtpBtn', 'compPhoneOtpBox', 'compPhoneOtpInput', 'verifyCompPhoneOtpBtn', 'compPhoneVerifiedBadge', 'compPhoneOtpMsg');
+});
+</script>
+{% endblock %}

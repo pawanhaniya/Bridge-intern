@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Post an Internship | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="max-width: 860px; margin: 0 auto; padding: 20px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="padding: 44px 36px; border-radius: var(--radius-xl);">
+        <div class="tilt-card-content">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #059669, #10b981); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);">
+                        💼
+                    </div>
+                    <div>
+                        <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #1e293b; margin-bottom: 2px;">Create Internship Opportunity</h1>
+                        <p style="font-size: 14px; color: var(--text-muted);">Reach verified students eager to learn and contribute to your organization</p>
+                    </div>
+                </div>
+                <a href="{% url 'company_dashboard' %}" class="btn-material btn-secondary btn-pill">
+                    &larr; Back to Company Hub
+                </a>
+            </div>
+
+            <!-- Notice card -->
+            <div style="background: rgba(5, 150, 105, 0.06); border: 1px solid rgba(5, 150, 105, 0.2); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 28px; font-size: 13px; color: #065f46; display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 20px;">💡</span>
+                <div>
+                    <strong>Pro-Tip:</strong> Listings with clear skill keywords and embedded preparation links receive up to <strong>3.2x more qualified candidates</strong>.
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'post_internship' %}">
+                {% csrf_token %}
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="title">Internship Position Title *</label>
+                        <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Flutter Mobile Developer Intern" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="domain">Domain / Field *</label>
+                        <select id="domain" name="domain" class="form-control" required>
+                            <option value="">Select Domain Category</option>
+                            <option value="Tech">💻 Tech &amp; Software Engineering</option>
+                            <option value="Marketing">📈 Digital Marketing &amp; Growth</option>
+                            <option value="Design">🎨 UI/UX &amp; Creative Design</option>
+                            <option value="Medical">🩺 Healthcare &amp; Pharma</option>
+                            <option value="Agriculture">🌱 Agriculture &amp; Food Tech</option>
+                            <option value="Management">🏛️ Business &amp; Operations</option>
+                            <option value="Non-Tech">📁 General Non-Tech</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="skills">Required Skills &amp; Technologies (Comma separated) *</label>
+                        <input type="text" id="skills" name="skills" class="form-control" placeholder="e.g. Dart, Flutter SDK, Firebase, REST APIs, Git" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="courses">Recommended Preparation Resource URL (Optional)</label>
+                        <input type="url" id="courses" name="courses" class="form-control" placeholder="https://flutter.dev/docs or tutorial link">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="apply_link">🔗 External Apply Link (Optional)</label>
+                    <input type="url" id="apply_link" name="apply_link" class="form-control" placeholder="https://company.com/careers/apply-now (Leave blank for in-portal application)">
+                    <small style="font-size: 11px; color: var(--text-muted);">If provided, students clicking Apply will be directed to this external application URL.</small>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="duration">Duration *</label>
+                        <input type="text" id="duration" name="duration" class="form-control" placeholder="e.g. 3 Months" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="stipend">Monthly Stipend (₹ INR) *</label>
+                        <input type="text" id="stipend" name="stipend" class="form-control" placeholder="e.g. 12,000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="location">Location</label>
+                        <input type="text" id="location" name="location" class="form-control" placeholder="e.g. Remote or Hybrid">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="seats">Available Seats</label>
+                        <input type="number" id="seats" name="seats" class="form-control" placeholder="10" min="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="end_date">Application Deadline</label>
+                        <input type="date" id="end_date" name="end_date" class="form-control">
+                    </div>
+                </div>
+
+                <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 12px;">
+                    <a href="{% url 'company_dashboard' %}" class="btn-material btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-material btn-accent" style="padding: 14px 36px; font-size: 15px;">
+                        🚀 Publish Opportunity Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Company Sign In | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="display: flex; justify-content: center; align-items: center; min-height: 75vh; padding: 20px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="width: 100%; max-width: 440px; padding: 40px 32px; border-radius: var(--radius-xl); text-align: center;">
+        <div class="tilt-card-content">
+            <!-- Corporate Icon Badge -->
+            <div style="width: 58px; height: 58px; margin: 0 auto 20px auto; border-radius: 18px; background: linear-gradient(135deg, #059669, #10b981); color: white; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.3);">
+                🏢
+            </div>
+
+            <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">Employer Sign In</h1>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 28px;">Access your recruiter dashboard to post roles and review applicants</p>
+
+            {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div style="padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'company_login' %}">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Official Corporate Email</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="example@gmail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label class="form-label" for="password" style="margin: 0;">Password</label>
+                        <a href="{% url 'forgot_password' %}" style="font-size: 12px; color: #059669; font-weight: 600; text-decoration: none;">Forgot Password?</a>
+                    </div>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 24px; text-align: left;">
+                    <input type="checkbox" id="remember" style="width: 16px; height: 16px; margin: 0; cursor: pointer;">
+                    <label for="remember" style="font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none;">Remember this device</label>
+                </div>
+
+                <button type="submit" class="btn-material btn-accent" style="width: 100%; padding: 14px; font-size: 15px;">
+                    Sign In to Company Hub &rarr;
+                </button>
+            </form>
+
+            <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(226, 232, 240, 0.8); font-size: 14px; color: var(--text-muted);">
+                Don't have a company account? 
+                <a href="{% url 'company_register' %}" style="color: #059669; font-weight: 700; text-decoration: none;">Register Organization</a>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <a href="{% url 'student_login' %}" style="font-size: 13px; color: var(--text-muted); text-decoration: none;">
+                    🎓 Are you a student? <span style="color: #4f46e5; font-weight: 600;">Go to Student Login</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

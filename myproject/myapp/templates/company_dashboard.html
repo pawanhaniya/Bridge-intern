@@ -1,0 +1,349 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ company.name }} | Company Dashboard | Bridge{% endblock %}
+
+{% block extra_css %}
+<style>
+  .company-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+
+  .glass-table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .glass-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+  }
+
+  .glass-table th {
+    background: rgba(5, 150, 105, 0.08);
+    color: #065f46;
+    font-weight: 700;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(203, 213, 225, 0.6);
+  }
+
+  .glass-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+    color: var(--text-main);
+  }
+
+  .glass-table tr:hover td {
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .applicants-drawer {
+    display: none;
+    background: rgba(248, 250, 252, 0.95);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="perspective-container">
+    <!-- Header with Dynamic Company Logo & Info -->
+    <div class="glass-panel reveal-3d" style="padding: 24px 32px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+        <div style="display: flex; align-items: center; gap: 18px;">
+            <div style="width: 68px; height: 68px; border-radius: 18px; overflow: hidden; background: white; border: 2px solid rgba(255, 255, 255, 0.9); box-shadow: 0 4px 14px rgba(0,0,0,0.08); padding: 4px;">
+                <img src="{{ company.logo_url }}" alt="{{ company.name }}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 14px;">
+            </div>
+            <div>
+                <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #1e293b; margin-bottom: 2px;">
+                    {{ company.name }}
+                </h1>
+                <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-muted);">
+                    <span class="badge badge-nontech">🏢 {{ company.industry }}</span>
+                    <span>&bull;</span>
+                    <span>📧 {{ company.email }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <a href="#post-form" class="btn-material btn-accent btn-pill">
+                ➕ Post Internship
+            </a>
+            <a href="{% url 'company_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--md-sys-color-danger);">
+                🚪 Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages Banner -->
+    {% if messages %}
+        <div style="margin-bottom: 24px;">
+            {% for message in messages %}
+                <div style="padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Recruitment KPIs -->
+    <div class="company-grid reveal-3d reveal-delay-1">
+        <div class="glass-panel tilt-card" style="padding: 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Active Listings</div>
+                <div style="font-family: var(--font-display); font-size: 32px; font-weight: 800; color: #059669; margin: 4px 0;">
+                    {{ internships.count }} Roles
+                </div>
+                <div style="font-size: 12px; color: var(--md-sys-color-success); font-weight: 600;">● Published &amp; Accepting applications</div>
+            </div>
+        </div>
+
+        <div class="glass-panel tilt-card" style="padding: 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Total Student Applicants</div>
+                <div style="font-family: var(--font-display); font-size: 32px; font-weight: 800; color: #4f46e5; margin: 4px 0;">
+                    {{ total_applicants }} Students
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Ready for resume evaluation</div>
+            </div>
+        </div>
+
+        <div class="glass-panel tilt-card" style="padding: 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Recruiter Status</div>
+                <div style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #0891b2; margin: 4px 0;">
+                    Verified Partner
+                </div>
+                <div style="font-size: 12px; color: var(--md-sys-color-success); font-weight: 600;">✓ Direct student matching active</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post a New Internship Form (Frosted Glass Card) -->
+    <section id="post-form" class="glass-panel-solid tilt-card reveal-3d reveal-delay-2" style="padding: 36px; margin-bottom: 48px; border-radius: var(--radius-xl);">
+        <div class="tilt-card-content">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+                <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(5, 150, 105, 0.12); color: #059669; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+                    📝
+                </div>
+                <div>
+                    <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 800; color: #1e293b;">Post a New Internship Opportunity</h2>
+                    <p style="font-size: 13px; color: var(--text-muted);">Fill in role details and add an optional external apply link</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'post_internship' %}">
+                {% csrf_token %}
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="title">Internship Position Title *</label>
+                        <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Flutter Mobile Developer Intern" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="domain">Domain / Field *</label>
+                        <select id="domain" name="domain" class="form-control" required>
+                            <option value="">Select Domain Category</option>
+                            <option value="Tech">💻 Tech &amp; Software Engineering</option>
+                            <option value="Marketing">📈 Digital Marketing &amp; Growth</option>
+                            <option value="Design">🎨 UI/UX &amp; Creative Design</option>
+                            <option value="Medical">🩺 Healthcare &amp; Pharma</option>
+                            <option value="Agriculture">🌱 Agriculture &amp; Food Tech</option>
+                            <option value="Management">🏛️ Business &amp; Operations</option>
+                            <option value="Non-Tech">📁 General Non-Tech</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="skills">Required Skills (Comma separated) *</label>
+                        <input type="text" id="skills" name="skills" class="form-control" placeholder="e.g. Flutter, Dart, REST APIs, Git" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="courses">Recommended Preparation Course URL (Optional)</label>
+                        <input type="url" id="courses" name="courses" class="form-control" placeholder="https://flutter.dev/docs or tutorial link">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="apply_link">🔗 External Apply Link (Optional)</label>
+                    <input type="url" id="apply_link" name="apply_link" class="form-control" placeholder="https://company.com/careers/apply-now (Leave blank for 1-click in-portal application)">
+                    <small style="font-size: 11px; color: var(--text-muted);">If provided, students clicking Apply will be directed to this external application URL.</small>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="duration">Duration *</label>
+                        <input type="text" id="duration" name="duration" class="form-control" placeholder="e.g. 3 Months" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="stipend">Monthly Stipend (₹ INR) *</label>
+                        <input type="text" id="stipend" name="stipend" class="form-control" placeholder="e.g. 12,000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="location">Location</label>
+                        <input type="text" id="location" name="location" class="form-control" placeholder="e.g. Remote or Hybrid">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="seats">Available Seats</label>
+                        <input type="number" id="seats" name="seats" class="form-control" placeholder="10" min="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="end_date">Deadline</label>
+                        <input type="date" id="end_date" name="end_date" class="form-control">
+                    </div>
+                </div>
+
+                <div style="text-align: right; margin-top: 10px;">
+                    <button type="submit" class="btn-material btn-accent" style="padding: 14px 36px; font-size: 15px;">
+                        🚀 Publish Internship Listing
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Posted Internships & Student Applicants Tracking -->
+    <section class="reveal-3d reveal-delay-3" style="margin-bottom: 48px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 800; color: #1e293b;">Your Posted Listings &amp; Applicant Pipeline</h2>
+            <span class="badge badge-nontech">{{ internships.count }} Active Roles</span>
+        </div>
+
+        <div class="glass-table-wrap">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Role Title</th>
+                        <th>Domain</th>
+                        <th>Required Skills</th>
+                        <th>Duration</th>
+                        <th>Stipend</th>
+                        <th>External Link</th>
+                        <th>Applicants</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for internship in internships %}
+                    <tr>
+                        <td style="font-weight: 700;">{{ internship.title }}</td>
+                        <td><span class="badge badge-tech">{{ internship.domain }}</span></td>
+                        <td style="color: var(--text-muted); font-size: 13px;">{{ internship.skills|truncatechars:40 }}</td>
+                        <td>{{ internship.duration }}</td>
+                        <td style="font-weight: 700; color: #059669;">₹ {{ internship.stipend }}</td>
+                        <td>
+                            {% if internship.apply_link %}
+                                <a href="{{ internship.apply_link }}" target="_blank" style="color: #4f46e5; text-decoration: none; font-size: 12px; font-weight: 600;">Link ↗</a>
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 12px;">In-Portal</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-material btn-secondary btn-pill toggle-applicants-btn" style="padding: 4px 12px; font-size: 12px;">
+                                👥 {{ internship.applications.count }} Applicants ▾
+                            </button>
+                        </td>
+                        <td>
+                            {% if internship.is_approved %}
+                                <span class="badge" style="background: #ecfdf5; color: #065f46;">✓ Live &amp; Approved</span>
+                            {% elif internship.status == 'Rejected' %}
+                                <span class="badge" style="background: #fee2e2; color: #991b1b;">✗ Rejected</span>
+                            {% else %}
+                                <span class="badge" style="background: #fef3c7; color: #92400e;">⏳ Pending Approval</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Expandable Applicants Drawer -->
+                    <tr class="applicants-drawer">
+                        <td colspan="8" style="padding: 20px;">
+                            <div style="background: white; padding: 20px; border-radius: var(--radius-md); border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+                                <h4 style="font-family: var(--font-display); font-size: 16px; font-weight: 800; margin-bottom: 16px; color: #1e293b;">
+                                    👥 Registered Candidates for {{ internship.title }} ({{ internship.applications.count }})
+                                </h4>
+
+                                {% if internship.applications.all %}
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+                                        {% for app in internship.applications.all %}
+                                        <div style="padding: 16px; border: 1px solid #e2e8f0; border-radius: var(--radius-md); background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between;">
+                                            <div>
+                                                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+                                                    <img src="{{ app.student.photo_url }}" alt="{{ app.student.name }}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
+                                                    <div>
+                                                        <div style="font-weight: 700; font-size: 14px; color: #1e293b;">{{ app.student.name }}</div>
+                                                        <div style="font-size: 12px; color: #4f46e5; font-weight: 600;">{{ app.student.branch }} &bull; {{ app.student.year }}</div>
+                                                    </div>
+                                                </div>
+
+                                                <div style="font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+                                                    <div>🏛️ <strong>College:</strong> {{ app.student.college }}</div>
+                                                    <div>📧 <strong>Email:</strong> {{ app.student.email }}</div>
+                                                    <div>📱 <strong>Phone:</strong> {{ app.student.phone }}</div>
+                                                    <div>⚡ <strong>Skills:</strong> {{ app.student.skills }}</div>
+                                                    <div>📅 <strong>Applied on:</strong> {{ app.applied_at|date:"d M Y" }}</div>
+                                                </div>
+                                            </div>
+
+                                            <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                                                {% if app.student.resume %}
+                                                    <a href="{{ app.student.resume.url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 6px 14px; font-size: 12px; text-decoration: none;">
+                                                        📄 View / Download CV
+                                                    </a>
+                                                {% else %}
+                                                    <span style="font-size: 12px; color: var(--text-muted);">No CV attached</span>
+                                                {% endif %}
+                                                <span class="badge badge-nontech">{{ app.status }}</span>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <p style="font-size: 13px; color: var(--text-muted); margin: 0;">No students have applied for this position yet.</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                            You haven't posted any internships yet. Use the form above to publish your first opportunity!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('.toggle-applicants-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const parentRow = this.closest('tr');
+            const nextRow = parentRow.nextElementSibling;
+            if (nextRow && nextRow.classList.contains('applicants-drawer')) {
+                nextRow.style.display = (nextRow.style.display === 'table-row') ? 'none' : 'table-row';
+            }
+        });
+    });
+</script>
+{% endblock %}

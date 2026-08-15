@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Student Registration | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="max-width: 800px; margin: 0 auto; padding: 20px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="padding: 40px 36px; border-radius: var(--radius-xl); border-top: 4px solid #4f46e5;">
+        <div class="tilt-card-content">
+            <div style="text-align: center; margin-bottom: 32px;">
+                <div style="width: 58px; height: 58px; margin: 0 auto 16px auto; border-radius: 18px; background: rgba(79, 70, 229, 0.12); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 26px;">
+                    🎓
+                </div>
+                <h1 style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">Create Student Account</h1>
+                <p style="font-size: 14px; color: var(--text-muted);">Register to unlock internships, verify your credentials, and connect with hiring companies.</p>
+            </div>
+
+            {% if messages %}
+                <div style="margin-bottom: 24px;">
+                    {% for message in messages %}
+                        <div style="padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'student_register' %}" enctype="multipart/form-data" id="studentRegisterForm">
+                {% csrf_token %}
+
+                <!-- Section 1: Personal Info -->
+                <div style="margin-bottom: 28px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">1. Personal Details &amp; Verification</h3>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="photo">📸 Student Profile Photo</label>
+                        <input type="file" id="photo" name="photo" class="form-control" accept="image/*">
+                        <small style="font-size: 11px; color: var(--text-muted);">Upload a clear passport/portrait photo (JPG/PNG)</small>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="name">Full Name *</label>
+                            <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Pawan Kumar" required>
+                        </div>
+                        
+                        <!-- Email with OTP Verification -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="email" style="margin: 0;">Student Email Address *</label>
+                                <span id="emailVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="email" id="email" name="email" class="form-control" placeholder="example@gmail.com" required>
+                                <button type="button" id="sendEmailOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Email OTP Verification Box -->
+                            <div id="emailOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit code sent to your email:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="emailOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyEmailOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="emailOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <!-- Mobile with OTP Verification -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="phone" style="margin: 0;">Phone / Mobile Number *</label>
+                                <span id="phoneVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="phone" name="phone" class="form-control" placeholder="+91 9876543210" required>
+                                <button type="button" id="sendPhoneOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Phone OTP Verification Box -->
+                            <div id="phoneOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit SMS code sent to your mobile:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="phoneOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyPhoneOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="phoneOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="dob">Date of Birth</label>
+                            <input type="date" id="dob" name="dob" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Academic & Branch Details -->
+                <div style="margin-bottom: 28px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">2. Academic &amp; Branch Info</h3>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="college">University / College Name *</label>
+                            <input type="text" id="college" name="college" class="form-control" placeholder="e.g. Delhi Technological University" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="branch">Branch / Department *</label>
+                            <input type="text" id="branch" name="branch" class="form-control" placeholder="e.g. Computer Science, Mechanical, Civil, AI/DS" required>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="year">Year / Semester *</label>
+                            <select id="year" name="year" class="form-control" required>
+                                <option value="">Select Year</option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                                <option value="Postgraduate">Postgraduate</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="field">Career Domain *</label>
+                            <select id="field" name="field" class="form-control" required>
+                                <option value="">Select Target Domain</option>
+                                <option value="Tech">💻 Tech &amp; Software Development</option>
+                                <option value="Marketing">📈 Digital Marketing &amp; Growth</option>
+                                <option value="Design">🎨 UI/UX &amp; Creative Design</option>
+                                <option value="Medical">🩺 Healthcare &amp; Medical</option>
+                                <option value="Agriculture">🌱 Agriculture &amp; Food Tech</option>
+                                <option value="Non-Tech">🏛️ Non-Tech &amp; Management</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="skills">Technical &amp; Professional Skills *</label>
+                        <textarea id="skills" name="skills" class="form-control" rows="2" placeholder="e.g. Python, Django, React, SQL, Problem Solving" required></textarea>
+                    </div>
+                </div>
+
+                <!-- Section 3: Documents & Resume -->
+                <div style="margin-bottom: 28px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">3. Documents &amp; Resume</h3>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="resume">📄 Upload Resume / CV (PDF) *</label>
+                            <input type="file" id="resume" name="resume" class="form-control" accept=".pdf,.doc,.docx" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="id_proof">🪪 College ID Proof</label>
+                            <input type="file" id="id_proof" name="id_proof" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="portfolio">🔗 Portfolio / Certificate</label>
+                            <input type="file" id="portfolio" name="portfolio" class="form-control" accept=".pdf,.doc,.docx,.jpg,.png">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Security -->
+                <div style="margin-bottom: 28px;">
+                    <h3 style="font-size: 15px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">4. Account Password</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Create Secure Password *</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="At least 6 characters" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-material btn-primary" style="width: 100%; padding: 14px; font-size: 16px;">
+                    Complete Student Registration &rarr;
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 24px; font-size: 14px; color: var(--text-muted);">
+                Already registered? 
+                <a href="{% url 'student_login' %}" style="color: #4f46e5; font-weight: 700; text-decoration: none;">Sign In Here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    function handleOtpFlow(type, inputId, sendBtnId, boxId, otpInputId, verifyBtnId, badgeId, msgId) {
+        const inputEl = document.getElementById(inputId);
+        const sendBtn = document.getElementById(sendBtnId);
+        const box = document.getElementById(boxId);
+        const otpInput = document.getElementById(otpInputId);
+        const verifyBtn = document.getElementById(verifyBtnId);
+        const badge = document.getElementById(badgeId);
+        const msgEl = document.getElementById(msgId);
+
+        sendBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            if (!targetVal) {
+                alert(`Please enter a valid ${type} first!`);
+                inputEl.focus();
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "send_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    box.style.display = 'block';
+                    sendBtn.textContent = 'Resend OTP';
+                    sendBtn.disabled = false;
+                    msgEl.style.color = '#059669';
+
+                    if (type === 'phone' && data.otp) {
+                        msgEl.innerHTML = `✓ Code sent to <strong>${targetVal}</strong><br><span style="display:inline-block; margin-top:6px; background:#e0e7ff; color:#3730a3; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #c7d2fe;">📱 Demo Phone OTP: ${data.otp}</span>`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Phone OTP 📱', `Demo Verification Code: ${data.otp}`);
+                        }
+                    } else {
+                        msgEl.innerHTML = `✓ Verification OTP sent to <strong>${targetVal}</strong>! Please check your Email Inbox (and Spam folder).`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox (and Spam).`);
+                        }
+                    }
+                } else {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Send OTP';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Error sending OTP.';
+                }
+            } catch (err) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send OTP';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Server connection error.';
+            }
+        });
+
+        verifyBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            const otpCode = otpInput.value.trim();
+
+            if (!otpCode || otpCode.length < 4) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Please enter the 6-digit OTP code.';
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('otp_code', otpCode);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "verify_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    badge.style.display = 'inline-block';
+                    box.style.display = 'none';
+                    sendBtn.style.display = 'none';
+                    inputEl.readOnly = true;
+                    inputEl.style.background = '#f0fdf4';
+                    inputEl.style.borderColor = '#86efac';
+                    if (window.showGlassToast) {
+                        window.showGlassToast('Verified ✓', `${type.toUpperCase()} verified successfully!`);
+                    }
+                } else {
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = 'Verify OTP';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Invalid OTP code.';
+                }
+            } catch (err) {
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify OTP';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Verification error.';
+            }
+        });
+    }
+
+    // Initialize Email OTP
+    handleOtpFlow('email', 'email', 'sendEmailOtpBtn', 'emailOtpBox', 'emailOtpInput', 'verifyEmailOtpBtn', 'emailVerifiedBadge', 'emailOtpMsg');
+
+    // Initialize Phone OTP
+    handleOtpFlow('phone', 'phone', 'sendPhoneOtpBtn', 'phoneOtpBox', 'phoneOtpInput', 'verifyPhoneOtpBtn', 'phoneVerifiedBadge', 'phoneOtpMsg');
+});
+</script>
+{% endblock %}

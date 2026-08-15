@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Bridge | Smart Internship Portal{% endblock %}</title>
+    <!-- Glassmorphic & Material You 3D Design System -->
+    <link rel="stylesheet" href="{% static 'myapp/css/glass_3d.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Ambient Animated Glowing Mesh Orbs in Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+        <div class="ambient-orb orb-4"></div>
+    </div>
+
+    <!-- Floating Glass Navigation Bar -->
+    <header class="glass-header">
+        <nav class="nav-container">
+            <a href="{% url 'home' %}" class="brand-logo">
+                <div class="brand-logo-badge">B</div>
+                <span>BRIDGE</span>
+            </a>
+
+            <button class="mobile-menu-toggle" aria-label="Toggle navigation">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+
+            <ul class="nav-links">
+                <li><a href="{% url 'home' %}" class="nav-link {% if request.path == '/' or request.path == '/home' %}active{% endif %}">Home</a></li>
+                
+                {% if request.session.student_id %}
+                    <li><a href="{% url 'student_deshboard' %}" class="nav-link {% if 'student' in request.path %}active{% endif %}">My Dashboard</a></li>
+                {% else %}
+                    <li><a href="{% url 'student_login' %}" class="nav-link {% if 'student' in request.path %}active{% endif %}">Find Internships</a></li>
+                {% endif %}
+
+                {% if request.session.company_id %}
+                    <li><a href="{% url 'company_dashboard' %}" class="nav-link {% if 'company' in request.path %}active{% endif %}">Company Hub</a></li>
+                {% else %}
+                    <li><a href="{% url 'company_login' %}" class="nav-link {% if 'company' in request.path %}active{% endif %}">For Companies</a></li>
+                {% endif %}
+
+                {% if request.session.is_admin %}
+                    <li><a href="{% url 'admin_portal' %}" class="nav-link {% if 'admin' in request.path %}active{% endif %}">🛡️ Admin Portal</a></li>
+                {% endif %}
+
+                <li><a href="{% url 'about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">About Us</a></li>
+            </ul>
+
+            <div class="nav-cta">
+                {% if request.session.is_admin %}
+                    <a href="{% url 'admin_portal' %}" class="btn-material btn-primary btn-pill" style="background: #312e81;">🛡️ Admin Portal</a>
+                    <a href="{% url 'admin_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>
+                {% elif request.session.student_id %}
+                    <a href="{% url 'student_deshboard' %}" class="btn-material btn-primary btn-pill">🎓 Student Portal</a>
+                    <a href="{% url 'student_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>
+                {% elif request.session.company_id %}
+                    <a href="{% url 'company_dashboard' %}" class="btn-material btn-accent btn-pill">🏢 Company Hub</a>
+                    <a href="{% url 'company_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>
+                {% else %}
+                    <a href="{% url 'student_login' %}" class="btn-material btn-secondary btn-pill">Sign In</a>
+                    <a href="{% url 'student_register' %}" class="btn-material btn-primary btn-pill">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-wrapper">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Glassmorphic Footer -->
+    <footer class="glass-footer">
+        <div>
+            <strong>BRIDGE INTERN</strong> &bull; &copy; 2026 Smart Internship Portal. All rights reserved.
+        </div>
+        <ul class="footer-links">
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'student_login' %}">Student Portal</a></li>
+            <li><a href="{% url 'company_login' %}">Company Hub</a></li>
+            <li><a href="{% url 'about' %}">Our Team</a></li>
+        </ul>
+    </footer>
+
+    <!-- Glass 3D Interaction Script -->
+    <script src="{% static 'myapp/js/glass_3d.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

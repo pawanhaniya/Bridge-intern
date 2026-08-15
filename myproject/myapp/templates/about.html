@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}About Us | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container">
+    <!-- Hero About Panel -->
+    <section class="glass-panel-solid tilt-card reveal-3d" style="padding: 50px 40px; text-align: center; margin-bottom: 48px; border-radius: var(--radius-xl);">
+        <div class="tilt-card-content">
+            <div style="width: 80px; height: 80px; margin: 0 auto 20px auto; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.25);">
+                <img src="{% static 'myapp/logo.jpeg' %}" alt="Bridge Logo" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+
+            <h1 style="font-family: var(--font-display); font-size: 36px; font-weight: 800; color: #1e293b; margin-bottom: 14px; letter-spacing: -0.5px;">
+                Empowering Students, Accelerating Careers
+            </h1>
+            <p style="font-size: 17px; color: var(--text-muted); max-width: 760px; margin: 0 auto 28px auto; line-height: 1.7;">
+                Bridge is a next-generation internship platform designed to eliminate the gap between university education and real-world industrial expectations. We connect students across Tech, Design, Marketing, Healthcare, and Management with verified companies offering practical experience, mentorship, and stipends.
+            </p>
+
+            <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+                <a href="{% url 'student_deshboard' %}" class="btn-material btn-primary">
+                    🎓 Explore Internships
+                </a>
+                <a href="{% url 'company_portal' %}" class="btn-material btn-secondary">
+                    🏢 Partner as Company
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why Choose Bridge Value Grid -->
+    <section class="reveal-3d reveal-delay-1" style="margin-bottom: 56px;">
+        <div style="text-align: center; margin-bottom: 36px;">
+            <h2 style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #1e293b;">Why Choose Our Platform?</h2>
+            <p style="color: var(--text-muted); font-size: 15px;">Built from the ground up for transparent and effective hiring</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;">
+            <div class="glass-panel tilt-card" style="padding: 28px;">
+                <div class="tilt-card-content">
+                    <div style="font-size: 32px; margin-bottom: 14px;">🎯</div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Skill-Matched Roles</h3>
+                    <p style="font-size: 14px; color: var(--text-muted);">Opportunities matched to your specific coursework, domains, and practical abilities.</p>
+                </div>
+            </div>
+
+            <div class="glass-panel tilt-card" style="padding: 28px;">
+                <div class="tilt-card-content">
+                    <div style="font-size: 32px; margin-bottom: 14px;">🛡️</div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">100% Verified Companies</h3>
+                    <p style="font-size: 14px; color: var(--text-muted);">Every recruiter is vetted with registration certificates to ensure authentic opportunities.</p>
+                </div>
+            </div>
+
+            <div class="glass-panel tilt-card" style="padding: 28px;">
+                <div class="tilt-card-content">
+                    <div style="font-size: 32px; margin-bottom: 14px;">📚</div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Free Preparation Notes</h3>
+                    <p style="font-size: 14px; color: var(--text-muted);">Curated study guides and links embedded in every card to help you pass interviews.</p>
+                </div>
+            </div>
+
+            <div class="glass-panel tilt-card" style="padding: 28px;">
+                <div class="tilt-card-content">
+                    <div style="font-size: 32px; margin-bottom: 14px;">⚡</div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Direct 1-Click Apply</h3>
+                    <p style="font-size: 14px; color: var(--text-muted);">Effortless application workflow with real-time status updates from the employer.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Meet Our Team with 3D Tilt Cards -->
+    <section class="reveal-3d reveal-delay-2" style="margin-bottom: 48px;">
+        <div style="text-align: center; margin-bottom: 36px;">
+            <h2 style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #1e293b;">Meet the Builders</h2>
+            <p style="color: var(--text-muted); font-size: 15px;">The passionate team behind the Bridge Internship Portal</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
+            <!-- Member 1: Praveen -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile2.jpeg' %}" alt="Praveen Singh" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Praveen Singh</h3>
+                    <span class="badge badge-tech" style="margin-bottom: 12px;">Frontend Architect</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Specializes in interactive UI/UX, Glassmorphic components, and dynamic client experiences.</p>
+                </div>
+            </div>
+
+            <!-- Member 2: Pawan -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile1.jpeg' %}" alt="Pawan" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Pawan</h3>
+                    <span class="badge badge-tech" style="margin-bottom: 12px;">Fullstack Developer</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Explores cutting-edge JavaScript frameworks and optimizes application performance.</p>
+                </div>
+            </div>
+
+            <!-- Member 3: Rohit -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile4.jpeg' %}" alt="Rohit Sirohi" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Rohit Sirohi</h3>
+                    <span class="badge badge-marketing" style="margin-bottom: 12px;">App Developer</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Focuses on mobile responsiveness, cross-platform performance, and student accessibility.</p>
+                </div>
+            </div>
+
+            <!-- Member 4: Rahul -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile3.jpeg' %}" alt="Rahul Agarwal" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Rahul Agarwal</h3>
+                    <span class="badge badge-design" style="margin-bottom: 12px;">UI/UX Designer</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Crafts user-friendly interface designs, intuitive student workflows, and design system tokens.</p>
+                </div>
+            </div>
+
+            <!-- Member 5: Sneha -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile5.jpeg' %}" alt="Kanishka Atal" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Kanishka Atal</h3>
+                    <span class="badge badge-marketing" style="margin-bottom: 12px;">Data Researcher</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Analyzes market data and consumer behavior to inform product development strategies.</p>
+                </div>
+            </div>
+
+            <!-- Member 6: Vikram -->
+            <div class="glass-panel tilt-card" style="padding: 28px; text-align: center;">
+                <div class="tilt-card-content">
+                    <div style="width: 100px; height: 100px; margin: 0 auto 16px auto; border-radius: 50%; overflow: hidden; border: 4px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
+                        <img src="{% static 'myapp/profile6.jpeg' %}" alt="Jashanpreet kaur" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">Jashanpreet kaur</h3>
+                    <span class="badge badge-tech" style="margin-bottom: 12px;">Data Researcher</span>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">Explores data patterns and trends to generate actionable insights for strategic planning.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

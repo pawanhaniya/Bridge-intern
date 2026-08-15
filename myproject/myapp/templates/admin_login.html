@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Sign In | Bridge Internship Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="display: flex; justify-content: center; align-items: center; min-height: 75vh; padding: 20px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="width: 100%; max-width: 440px; padding: 40px 32px; border-radius: var(--radius-xl); text-align: center; border-top: 4px solid #4f46e5;">
+        <div class="tilt-card-content">
+            <!-- Admin Shield Icon -->
+            <div style="width: 58px; height: 58px; margin: 0 auto 20px auto; border-radius: 18px; background: linear-gradient(135deg, #312e81, #4f46e5); color: white; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 8px 24px rgba(49, 46, 129, 0.35);">
+                🛡️
+            </div>
+
+            <h1 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">Portal Administrator</h1>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px;">Sign in to review &amp; approve company internships and manage skill notes</p>
+
+            {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div style="padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'admin_login' %}">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Admin Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="example@gmail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Admin Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 24px; text-align: left;">
+                    <input type="checkbox" id="remember" checked style="width: 16px; height: 16px; margin: 0; cursor: pointer;">
+                    <label for="remember" style="font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none;">Keep administrator signed in</label>
+                </div>
+
+                <button type="submit" class="btn-material btn-primary" style="width: 100%; padding: 14px; font-size: 15px; background: #312e81;">
+                    Access Admin Portal &rarr;
+                </button>
+            </form>
+
+            <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(226, 232, 240, 0.8); font-size: 12px; color: var(--text-muted);">
+                🔒 Restricted Area &bull; For Authorized Portal Administrators Only
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
