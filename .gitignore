@@ -1,0 +1,20 @@
+# Environment variables
+.env
+**/.env
+
+# Django / Python
+__pycache__/
+*.py[cod]
+
+# Local database
+db.sqlite3
+
+# Sensitive uploaded documents
+media/id_proofs/
+media/resumes/
+**/media/id_proofs/
+**/media/resumes/
+
+# Virtual environments
+venv/
+.venv/
