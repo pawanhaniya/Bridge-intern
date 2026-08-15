@@ -16,5 +16,11 @@ media/resumes/
 **/media/resumes/
 
 # Virtual environments
+env/
 venv/
 .venv/
+
+# Static files collected for production
+staticfiles/
+**/staticfiles/
+
