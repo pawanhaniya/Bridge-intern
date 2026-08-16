@@ -8,6 +8,8 @@ from .models import Student, Company, Internship, Application, SkillNote
 
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils import timezone
+from django.db.models import Q
 import json
 import re
 import base64
@@ -1115,8 +1117,13 @@ def student_deshboard(request):
     seed_default_internships_if_empty()
     seed_default_skill_notes_if_empty()
 
-    # ONLY SHOW APPROVED INTERNSHIPS TO STUDENTS
-    internships = Internship.objects.filter(is_approved=True).order_by('-created_at')
+    today = timezone.localdate()
+    # ONLY SHOW APPROVED & ACTIVE (NON-EXPIRED) INTERNSHIPS TO STUDENTS
+    internships = Internship.objects.filter(
+        is_approved=True
+    ).filter(
+        Q(end_date__isnull=True) | Q(end_date__gte=today)
+    ).order_by('-created_at')
     applied_ids = set(Application.objects.filter(student=student).values_list('internship_id', flat=True))
 
     # All skills used in active internships
@@ -1153,17 +1160,19 @@ def edit_student_profile(request):
 
     if request.method == 'POST':
         student.name = request.POST.get('name', student.name).strip()
+        student.phone = request.POST.get('phone', student.phone).strip()
         student.college = request.POST.get('college', student.college).strip()
         student.branch = request.POST.get('branch', student.branch).strip()
         student.year = request.POST.get('year', student.year).strip()
         student.field = request.POST.get('field', student.field).strip()
         student.skills = request.POST.get('skills', student.skills).strip()
-        student.phone = request.POST.get('phone', student.phone).strip()
 
         if request.FILES.get('photo'):
             student.photo = request.FILES.get('photo')
         if request.FILES.get('resume'):
             student.resume = request.FILES.get('resume')
+        if request.FILES.get('portfolio'):
+            student.portfolio = request.FILES.get('portfolio')
 
         student.save()
         messages.success(request, 'Your profile has been updated successfully!')
@@ -1180,6 +1189,15 @@ def apply_internship(request, internship_id):
 
     student = get_object_or_404(Student, id=student_id)
     internship = get_object_or_404(Internship, id=internship_id)
+
+    today = timezone.localdate()
+    # Check if deadline has expired
+    if internship.end_date and internship.end_date < today:
+        msg = f"Applications for '{internship.title}' closed on {internship.end_date}."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.GET.get('ajax'):
+            return JsonResponse({'status': 'error', 'message': msg}, status=400)
+        messages.error(request, msg)
+        return redirect('student_deshboard')
 
     app, created = Application.objects.get_or_create(student=student, internship=internship)
 
