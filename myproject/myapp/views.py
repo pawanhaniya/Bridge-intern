@@ -850,6 +850,7 @@ def admin_post_internship(request):
         stipend = request.POST.get('stipend', '₹15,000/month').strip()
         location = request.POST.get('location', 'Remote').strip()
         seats = int(request.POST.get('seats') or 10)
+        eligible_batches = request.POST.get('eligible_batches', 'All Batches').strip() or 'All Batches'
         apply_link = request.POST.get('apply_link', '').strip()
         start_date = request.POST.get('start_date') or None
         end_date = request.POST.get('end_date') or None
@@ -886,6 +887,7 @@ def admin_post_internship(request):
             stipend=stipend,
             location=location,
             seats=seats,
+            eligible_batches=eligible_batches,
             apply_link=apply_link,
             start_date=start_date,
             end_date=end_date,
@@ -1306,6 +1308,7 @@ def post_internship(request):
         stipend = request.POST.get('stipend', '').strip()
         location = request.POST.get('location', 'Remote').strip()
         seats = int(request.POST.get('seats') or 10)
+        eligible_batches = request.POST.get('eligible_batches', 'All Batches').strip() or 'All Batches'
         apply_link = request.POST.get('apply_link', '').strip()
         start_date = request.POST.get('start_date') or None
         end_date = request.POST.get('end_date') or None
@@ -1332,6 +1335,7 @@ def post_internship(request):
             stipend=stipend,
             location=location,
             seats=seats,
+            eligible_batches=eligible_batches,
             apply_link=apply_link,
             start_date=start_date,
             end_date=end_date,

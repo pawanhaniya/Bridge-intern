@@ -176,10 +176,17 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="apply_link">🔗 External Apply Link (Optional)</label>
-                    <input type="url" id="apply_link" name="apply_link" class="form-control" placeholder="https://company.com/careers/apply-now (Leave blank for 1-click in-portal application)">
-                    <small style="font-size: 11px; color: var(--text-muted);">If provided, students clicking Apply will be directed to this external application URL.</small>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" for="eligible_batches">🎓 Eligible Batches / Passing Years *</label>
+                        <input type="text" id="eligible_batches" name="eligible_batches" class="form-control" value="2024, 2025, 2026, 2027, 2028" placeholder="e.g. 2025, 2026, 2027 or All Batches" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="apply_link">🔗 External Apply Link (Optional)</label>
+                        <input type="url" id="apply_link" name="apply_link" class="form-control" placeholder="https://company.com/careers/apply-now (Leave blank for 1-click in-portal application)">
+                        <small style="font-size: 11px; color: var(--text-muted);">If provided, students clicking Apply will be directed to this external application URL.</small>
+                    </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px;">
@@ -204,7 +211,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="end_date">Deadline</label>
+                        <label class="form-label" for="start_date">🟢 Form Open Date</label>
+                        <input type="date" id="start_date" name="start_date" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="end_date">🔴 Form Close Date</label>
                         <input type="date" id="end_date" name="end_date" class="form-control">
                     </div>
                 </div>

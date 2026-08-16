@@ -72,6 +72,7 @@ class Internship(models.Model):
     stipend = models.CharField(max_length=50)
     location = models.CharField(max_length=100, default='Remote')
     seats = models.IntegerField(default=10)
+    eligible_batches = models.CharField(max_length=150, default='All Batches', blank=True, null=True) # e.g. 2024, 2025, 2026, 2027, 2028, All Batches
     apply_link = models.URLField(blank=True, null=True) # Optional external apply URL
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)

@@ -404,10 +404,28 @@
                 </div>
             </div>
 
-            <!-- External Apply URL -->
-            <div class="form-group" style="margin-bottom: 14px;">
-                <label class="form-label" for="admin_apply_link">External Apply URL (Optional)</label>
-                <input type="url" id="admin_apply_link" name="apply_link" class="form-control" placeholder="https://careers.company.com/job/123 (Leave blank for in-portal 1-click apply)">
+            <!-- Form Open Date & Close Date -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_start_date">🟢 Form Open Date</label>
+                    <input type="date" id="admin_start_date" name="start_date" class="form-control">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_end_date">🔴 Form Close Date</label>
+                    <input type="date" id="admin_end_date" name="end_date" class="form-control">
+                </div>
+            </div>
+
+            <!-- Eligible Batches & External Apply URL -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_eligible_batches">🎓 Eligible Batches / Passing Years</label>
+                    <input type="text" id="admin_eligible_batches" name="eligible_batches" class="form-control" value="2024, 2025, 2026, 2027, 2028" placeholder="e.g. 2025, 2026, 2027 or All Batches">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_apply_link">External Apply URL (Optional)</label>
+                    <input type="url" id="admin_apply_link" name="apply_link" class="form-control" placeholder="https://careers.company.com/job/123 (Leave blank for in-portal 1-click apply)">
+                </div>
             </div>
 
             <!-- Free Notes & YouTube Course URLs (Auto-fills if empty) -->

@@ -268,11 +268,16 @@
                         <strong>Required Skills:</strong> {{ internship.skills }}
                     </p>
                     
-                    <div style="background: rgba(248, 250, 252, 0.7); border: 1px solid rgba(226, 232, 240, 0.8); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 4px;">
+                    <div style="background: rgba(248, 250, 252, 0.7); border: 1px solid rgba(226, 232, 240, 0.8); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 5px;">
                         <div>📍 <strong>Location:</strong> {{ internship.location }} | ⏱ <strong>Duration:</strong> {{ internship.duration }}</div>
                         <div>💰 <strong>Stipend:</strong> <span style="color: #059669; font-weight: 700;">₹ {{ internship.stipend }} / mo</span> | 👥 <strong>Seats:</strong> {{ internship.seats }}</div>
-                        {% if internship.end_date %}
-                            <div>📅 <strong>Deadline:</strong> {{ internship.end_date }}</div>
+                        <div>🎓 <strong>Eligible Batches:</strong> <span style="background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">{{ internship.eligible_batches|default:"All Batches" }}</span></div>
+                        {% if internship.start_date and internship.end_date %}
+                            <div>📅 <strong>Form Window:</strong> <span style="color: #059669; font-weight: 600;">{{ internship.start_date }}</span> to <span style="color: #dc2626; font-weight: 600;">{{ internship.end_date }}</span></div>
+                        {% elif internship.end_date %}
+                            <div>🔴 <strong>Close Date / Deadline:</strong> <span style="color: #dc2626; font-weight: 600;">{{ internship.end_date }}</span></div>
+                        {% elif internship.start_date %}
+                            <div>🟢 <strong>Open Date:</strong> <span style="color: #059669; font-weight: 600;">{{ internship.start_date }}</span></div>
                         {% endif %}
                     </div>
                 </div>
