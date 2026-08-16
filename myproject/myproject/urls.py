@@ -1,7 +1,8 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
 from myapp import views 
 
 urlpatterns = [
@@ -48,7 +49,7 @@ urlpatterns = [
     path('admin_add_skill_note', views.admin_add_skill_note, name='admin_add_skill_note'),
     path('admin_delete_skill_note/<int:note_id>/', views.admin_delete_skill_note, name='admin_delete_skill_note'),
     path('admin_sync_all_notes', views.admin_sync_all_notes, name='admin_sync_all_notes'),
-]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # Media files serving (works in both DEBUG=True and DEBUG=False)
+    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+]

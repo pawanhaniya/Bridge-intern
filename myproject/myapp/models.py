@@ -22,8 +22,11 @@ class Student(models.Model):
 
     @property
     def photo_url(self):
-        if self.photo and hasattr(self.photo, 'url'):
-            return self.photo.url
+        try:
+            if self.photo and hasattr(self.photo, 'url') and self.photo.url:
+                return self.photo.url
+        except Exception:
+            pass
         return '/static/myapp/profile1.jpeg'
 
 
@@ -43,8 +46,11 @@ class Company(models.Model):
 
     @property
     def logo_url(self):
-        if self.logo and hasattr(self.logo, 'url'):
-            return self.logo.url
+        try:
+            if self.logo and hasattr(self.logo, 'url') and self.logo.url:
+                return self.logo.url
+        except Exception:
+            pass
         return '/static/myapp/logo.jpeg'
 
 
@@ -174,8 +180,11 @@ class Internship(models.Model):
 
     @property
     def display_company_logo(self):
-        if self.company and self.company.logo:
-            return self.company.logo.url
+        try:
+            if self.company and self.company.logo and hasattr(self.company.logo, 'url') and self.company.logo.url:
+                return self.company.logo.url
+        except Exception:
+            pass
         return '/static/myapp/logo.jpeg'
 
     @property
