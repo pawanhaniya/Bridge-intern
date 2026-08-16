@@ -14,55 +14,12 @@ import re
 import base64
 import urllib.request
 import urllib.parse
-import smtplib
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+from django.core.mail import send_mail
+from django.conf import settings
 
-
-def dispatch_email_otp(target, otp, subject, plain_message, html_message=None):
-    """
-    Sends email OTP reliably using dual-channel strategy:
-    Channel 1: Django standard send_mail (Port 587 STARTTLS)
-    Channel 2: Direct SMTP_SSL fallback (Port 465 SSL) for cloud platforms like Render
-    """
-    host_user = getattr(settings, 'EMAIL_HOST_USER', None) or 'pawanasou.269haniya@gmail.com'
-    host_pwd = getattr(settings, 'EMAIL_HOST_PASSWORD', None) or 'umgd fgkc qbti plke'
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or f'Bridge Portal <{host_user}>'
-
-    # Channel 1: Django send_mail
-    try:
-        send_mail(
-            subject=subject,
-            message=plain_message,
-            from_email=from_email,
-            recipient_list=[target],
-            html_message=html_message,
-            fail_silently=False
-        )
-        print(f"[EMAIL SERVICE] Successfully dispatched via primary SMTP to {target}")
-        return True, "Email sent successfully!"
-    except Exception as e1:
-        print(f"[EMAIL WARNING] Primary SMTP failed for {target}: {e1}")
-
-    # Channel 2: Direct SMTP_SSL Port 465 (Bypasses Render STARTTLS network restrictions)
-    try:
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = subject
-        msg['From'] = from_email
-        msg['To'] = target
-        msg.attach(MIMEText(plain_message, 'plain'))
-        if html_message:
-            msg.attach(MIMEText(html_message, 'html'))
-
-        server = smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=12)
-        server.login(host_user, host_pwd)
-        server.sendmail(host_user, [target], msg.as_string())
-        server.quit()
-        print(f"[EMAIL SERVICE] Successfully dispatched via fallback SMTP_SSL (465) to {target}")
-        return True, "Email sent successfully via SSL fallback!"
-    except Exception as e2:
-        print(f"[EMAIL ERROR] Both SMTP channels failed for {target}: {e2}")
-        return False, f"SMTP Error: {str(e2)}"
+# --------------------------------------------------------------------------
+# SMS Delivery Service (Fast2SMS / Twilio)
+# --------------------------------------------------------------------------
 def send_sms_otp(phone_number, otp):
     """
     Sends SMS OTP to mobile number via configured SMS gateway (Fast2SMS / Twilio).
@@ -184,7 +141,24 @@ def send_otp(request):
         </div>
         """
 
-        email_sent, delivery_note = dispatch_email_otp(target, otp, subject, plain_message, html_message)
+        if getattr(settings, 'EMAIL_HOST_USER', None) and getattr(settings, 'EMAIL_HOST_PASSWORD', None):
+            try:
+                send_mail(
+                    subject=subject,
+                    message=plain_message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[target],
+                    html_message=html_message,
+                    fail_silently=False
+                )
+                email_sent = True
+                delivery_note = f"Email sent successfully to {target}!"
+            except Exception as e:
+                print(f"[EMAIL ERROR] Failed to send email to {target}: {e}")
+                delivery_note = f"SMTP Error: {str(e)}"
+        else:
+            delivery_note = "Email credentials not found in .env (remove # to enable real Gmail SMTP)"
+            print(f"[EMAIL SERVICE] OTP {otp} generated for {target}")
 
     # Dispatch SMS
     elif otp_type == 'phone':
@@ -211,8 +185,14 @@ def send_otp(request):
         'email_sent': email_sent,
         'sms_sent': sms_sent,
         'otp_type': otp_type,
-        'otp': otp,
     }
+
+    # Phone OTP: Always provide demo OTP so candidate & company flow is instant & uninterrupted
+    if otp_type == 'phone':
+        resp_payload['otp'] = otp
+    # Email OTP: Strictly sent to real inbox, NEVER exposed on screen
+    else:
+        resp_payload.pop('otp', None)
 
     return JsonResponse(resp_payload)
 
@@ -301,13 +281,27 @@ def send_reset_otp(request):
     </div>
     """
 
-    email_sent, delivery_note = dispatch_email_otp(email, otp, subject, plain_message, html_message)
+    email_sent = False
+    try:
+        if getattr(settings, 'EMAIL_HOST_USER', None) and getattr(settings, 'EMAIL_HOST_PASSWORD', None):
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                html_message=html_message,
+                fail_silently=False
+            )
+            email_sent = True
+        else:
+            print(f"[RESET OTP SERVICE] OTP {otp} generated for {email}")
+    except Exception as e:
+        print(f"[RESET EMAIL ERROR] Failed to send email to {email}: {e}")
 
     return JsonResponse({
         'status': 'success',
-        'message': f'Verification code sent to {email}!',
+        'message': f'Verification code sent to {email}! Please check your Email Inbox (and Spam folder).',
         'email_sent': email_sent,
-        'otp': otp,
     })
 
 
