@@ -14,7 +14,7 @@ class Student(models.Model):
     resume = models.FileField(upload_to='resumes/', null=True, blank=True)
     id_proof = models.FileField(upload_to='id_proofs/', null=True, blank=True)
     portfolio = models.FileField(upload_to='portfolios/', null=True, blank=True)
-    password = models.CharField(max_length=128)
+    password = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -35,7 +35,7 @@ class Company(models.Model):
     industry = models.CharField(max_length=100)
     logo = models.ImageField(upload_to='company_logos/', null=True, blank=True)
     registration_doc = models.FileField(upload_to='company_docs/', null=True, blank=True)
-    password = models.CharField(max_length=128)
+    password = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

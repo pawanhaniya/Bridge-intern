@@ -988,7 +988,7 @@ def student_login(request):
             return redirect('admin_portal')
 
         # 2. Student Authentication
-        student = Student.objects.filter(email=email).first()
+        student = Student.objects.filter(email__iexact=email).first()
         if student and (check_password(password, student.password) or password == student.password):
             request.session['student_id'] = student.id
             messages.success(request, f'Welcome back, {student.name}!')
@@ -1153,7 +1153,7 @@ def company_login(request):
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '').strip()
 
-        company = Company.objects.filter(email=email).first()
+        company = Company.objects.filter(email__iexact=email).first()
         if company and (check_password(password, company.password) or password == company.password):
             request.session['company_id'] = company.id
             messages.success(request, f'Welcome back, {company.name}!')
