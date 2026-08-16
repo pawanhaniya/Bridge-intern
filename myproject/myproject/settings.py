@@ -165,7 +165,10 @@ CLOUDINARY_API_KEY = os.getenv('CLOUDINARY_API_KEY', '').strip()
 CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET', '').strip()
 
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
-    INSTALLED_APPS = ['cloudinary_storage', 'cloudinary'] + [app for app in INSTALLED_APPS if app not in ('cloudinary_storage', 'cloudinary')]
+    # Add cloudinary apps AFTER staticfiles so WhiteNoise manages collectstatic
+    for c_app in ('cloudinary', 'cloudinary_storage'):
+        if c_app not in INSTALLED_APPS:
+            INSTALLED_APPS.append(c_app)
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
         'API_KEY': CLOUDINARY_API_KEY,
@@ -193,7 +196,6 @@ else:
 
 # Fallback & Compatibility Settings for Production
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
-WHITENOISE_USE_FINDERS = True
 WHITENOISE_MANIFEST_STRICT = False
 
 # Media files (User uploads: Photos, Resumes, Company Logos)
