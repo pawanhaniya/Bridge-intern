@@ -201,6 +201,10 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const form = document.getElementById('studentRegisterForm');
+    
+    let isEmailVerified = false;
+    let isPhoneVerified = false;
 
     function handleOtpFlow(type, inputId, sendBtnId, boxId, otpInputId, verifyBtnId, badgeId, msgId) {
         const inputEl = document.getElementById(inputId);
@@ -210,6 +214,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const verifyBtn = document.getElementById(verifyBtnId);
         const badge = document.getElementById(badgeId);
         const msgEl = document.getElementById(msgId);
+
+        // If user modifies input after verification, invalidate verification
+        inputEl.addEventListener('input', () => {
+            if (type === 'email') isEmailVerified = false;
+            if (type === 'phone') isPhoneVerified = false;
+            badge.style.display = 'none';
+            sendBtn.style.display = 'inline-block';
+            sendBtn.textContent = 'Send OTP';
+            inputEl.readOnly = false;
+            inputEl.style.background = '';
+            inputEl.style.borderColor = '';
+        });
 
         sendBtn.addEventListener('click', async () => {
             const targetVal = inputEl.value.trim();
@@ -248,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         msgEl.innerHTML = `✓ Verification OTP sent to <strong>${targetVal}</strong>! Please check your Email Inbox (and Spam folder).`;
                         if (window.showGlassToast) {
-                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox (and Spam).`);
+                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox.`);
                         }
                     }
                 } else {
@@ -292,12 +308,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await resp.json();
 
                 if (data.status === 'success') {
+                    if (type === 'email') isEmailVerified = true;
+                    if (type === 'phone') isPhoneVerified = true;
+
                     badge.style.display = 'inline-block';
                     box.style.display = 'none';
                     sendBtn.style.display = 'none';
                     inputEl.readOnly = true;
                     inputEl.style.background = '#f0fdf4';
                     inputEl.style.borderColor = '#86efac';
+                    msgEl.style.color = '#059669';
+                    msgEl.textContent = `✓ ${type.toUpperCase()} verified successfully!`;
+
                     if (window.showGlassToast) {
                         window.showGlassToast('Verified ✓', `${type.toUpperCase()} verified successfully!`);
                     }
@@ -321,6 +343,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initialize Phone OTP
     handleOtpFlow('phone', 'phone', 'sendPhoneOtpBtn', 'phoneOtpBox', 'phoneOtpInput', 'verifyPhoneOtpBtn', 'phoneVerifiedBadge', 'phoneOtpMsg');
+
+    // Form Submission Check: MUST verify both Email and Phone OTP
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            if (!isEmailVerified) {
+                e.preventDefault();
+                alert('⚠️ Email OTP verification is mandatory! Please click "Send OTP" next to your email and enter the code to verify.');
+                document.getElementById('email').focus();
+                return false;
+            }
+            if (!isPhoneVerified) {
+                e.preventDefault();
+                alert('⚠️ Mobile number OTP verification is mandatory! Please click "Send OTP" next to your phone number and verify.');
+                document.getElementById('phone').focus();
+                return false;
+            }
+        });
+    }
 });
 </script>
 {% endblock %}

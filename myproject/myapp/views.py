@@ -1073,8 +1073,22 @@ def student_register(request):
         id_proof = request.FILES.get('id_proof')
         portfolio = request.FILES.get('portfolio')
 
-        if not name or not email or not password:
+        if not name or not email or not password or not phone:
             messages.error(request, 'Please fill all required fields.')
+            return render(request, 'student_register.html')
+
+        # Mandatory OTP Verification: Both Email and Phone must be verified
+        email_verified = request.session.get('email_verified')
+        verified_email_target = (request.session.get('email_verified_target') or '').strip().lower()
+        phone_verified = request.session.get('phone_verified')
+        verified_phone_target = (request.session.get('phone_verified_target') or '').strip()
+
+        if not email_verified or verified_email_target != email:
+            messages.error(request, '⚠️ Email verification is mandatory! Please click "Send OTP" and verify your email address before registering.')
+            return render(request, 'student_register.html')
+
+        if not phone_verified or verified_phone_target != phone:
+            messages.error(request, '⚠️ Mobile number verification is mandatory! Please click "Send OTP" and verify your phone number before registering.')
             return render(request, 'student_register.html')
 
         if Student.objects.filter(email=email).exists():
@@ -1097,6 +1111,10 @@ def student_register(request):
             portfolio=portfolio,
             password=make_password(password)
         )
+
+        # Clear OTP verification flags after successful registration
+        for key in ('email_verified', 'email_verified_target', 'phone_verified', 'phone_verified_target', 'otp_email_code', 'otp_phone_code'):
+            request.session.pop(key, None)
 
         request.session['student_id'] = student.id
         messages.success(request, f'Welcome {student.name}! Your account was created successfully.')
@@ -1270,8 +1288,22 @@ def company_register(request):
         logo = request.FILES.get('logo')
         registration_doc = request.FILES.get('registration_doc')
 
-        if not name or not email or not password:
+        if not name or not email or not password or not phone:
             messages.error(request, 'Please complete all required fields.')
+            return render(request, 'company_register.html')
+
+        # Mandatory OTP Verification: Both Official Email and Phone must be verified
+        email_verified = request.session.get('email_verified')
+        verified_email_target = (request.session.get('email_verified_target') or '').strip().lower()
+        phone_verified = request.session.get('phone_verified')
+        verified_phone_target = (request.session.get('phone_verified_target') or '').strip()
+
+        if not email_verified or verified_email_target != email:
+            messages.error(request, '⚠️ Official Email verification is mandatory! Please click "Send OTP" and verify your corporate email before registering.')
+            return render(request, 'company_register.html')
+
+        if not phone_verified or verified_phone_target != phone:
+            messages.error(request, '⚠️ Mobile number verification is mandatory! Please click "Send OTP" and verify your contact number before registering.')
             return render(request, 'company_register.html')
 
         if Company.objects.filter(email=email).exists():
@@ -1288,6 +1320,10 @@ def company_register(request):
             registration_doc=registration_doc,
             password=make_password(password)
         )
+
+        # Clear OTP verification flags after successful registration
+        for key in ('email_verified', 'email_verified_target', 'phone_verified', 'phone_verified_target', 'otp_email_code', 'otp_phone_code'):
+            request.session.pop(key, None)
 
         request.session['company_id'] = company.id
         messages.success(request, f'Welcome {company.name}! Your organization is registered.')
