@@ -70,6 +70,9 @@
         </div>
 
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn-material btn-primary btn-pill open-post-modal-trigger" style="font-weight: 700; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);">
+                ➕ Post Internship (Any Company)
+            </button>
             <a href="{% url 'admin_sync_all_notes' %}" class="btn-material btn-secondary btn-pill" title="Re-match all internships with latest Skill Notes & YouTube Video Library">
                 🔄 Sync Notes &amp; Videos
             </a>
@@ -122,13 +125,18 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
             <div>
                 <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">
-                    📋 Company Posted Internships &amp; Approval Queue
+                    📋 All Internships &amp; Approval Queue
                 </h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
-                    Approve company postings and configure Free Notes &amp; YouTube Video Course links.
+                    Review company postings or create new internships for any organization.
                 </p>
             </div>
-            <span class="badge badge-tech">{{ total_internships }} Total Listings</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="btn-material btn-primary btn-pill open-post-modal-trigger" style="font-size: 12px; padding: 6px 14px;">
+                    ➕ Post Internship
+                </button>
+                <span class="badge badge-tech">{{ total_internships }} Total Listings</span>
+            </div>
         </div>
 
         <div class="table-responsive">
@@ -311,4 +319,152 @@
         </div>
     </section>
 </div>
+
+<!-- ============================================================== -->
+<!-- ADMIN POST INTERNSHIP MODAL DIALOG -->
+<!-- ============================================================== -->
+<div id="adminPostModal" class="glass-modal-backdrop" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px;">
+    <div class="glass-panel-solid" style="background: #ffffff; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; border-radius: var(--radius-xl); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); border: 1px solid #e2e8f0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">🏢</span>
+                <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin: 0;">
+                    Post Internship (Any Company)
+                </h2>
+            </div>
+            <button type="button" id="closeAdminPostModalBtn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'admin_post_internship' %}">
+            {% csrf_token %}
+
+            <!-- Company Selection -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_company_select">Select Registered Company</label>
+                    <select id="admin_company_select" name="company_id" class="form-control">
+                        <option value="custom">-- 🏢 Custom / External Company --</option>
+                        {% for comp in companies %}
+                            <option value="{{ comp.id }}">{{ comp.name }} ({{ comp.industry }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin: 0;" id="customCompanyWrapper">
+                    <label class="form-label" for="custom_company">Custom Company Name *</label>
+                    <input type="text" id="custom_company" name="custom_company" class="form-control" placeholder="e.g. Google, Amazon, Microsoft, TCS, Tata">
+                </div>
+            </div>
+
+            <!-- Title & Domain -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_title">Internship Role Title *</label>
+                    <input type="text" id="admin_title" name="title" class="form-control" placeholder="e.g. Python Backend Developer Intern" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_domain">Primary Domain *</label>
+                    <select id="admin_domain" name="domain" class="form-control" required>
+                        <option value="Tech">💻 Tech &amp; Software</option>
+                        <option value="Design">🎨 UI/UX &amp; Graphic Design</option>
+                        <option value="Marketing">📈 Growth &amp; Digital Marketing</option>
+                        <option value="Non-Tech">🏛️ Operations &amp; HR Management</option>
+                        <option value="Management">📁 Business &amp; Product Management</option>
+                        <option value="Medical">🩺 Healthcare &amp; Medical</option>
+                        <option value="Agriculture">🌱 Agriculture &amp; Agritech</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Skills -->
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="admin_skills">Required Skills (Comma separated) *</label>
+                <input type="text" id="admin_skills" name="skills" class="form-control" placeholder="e.g. Python, Django, REST API, PostgreSQL" required>
+            </div>
+
+            <!-- Duration, Stipend, Location, Seats -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_duration">Duration</label>
+                    <input type="text" id="admin_duration" name="duration" class="form-control" value="3 Months" placeholder="e.g. 3 Months, 6 Months">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_stipend">Monthly Stipend</label>
+                    <input type="text" id="admin_stipend" name="stipend" class="form-control" value="₹15,000/month" placeholder="e.g. ₹15,000/month, ₹25,000/month, Unpaid">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_location">Location</label>
+                    <input type="text" id="admin_location" name="location" class="form-control" value="Remote" placeholder="e.g. Remote, Bangalore, Delhi NCR">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_seats">Total Open Seats</label>
+                    <input type="number" id="admin_seats" name="seats" class="form-control" value="10" min="1">
+                </div>
+            </div>
+
+            <!-- External Apply URL -->
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="admin_apply_link">External Apply URL (Optional)</label>
+                <input type="url" id="admin_apply_link" name="apply_link" class="form-control" placeholder="https://careers.company.com/job/123 (Leave blank for in-portal 1-click apply)">
+            </div>
+
+            <!-- Free Notes & YouTube Course URLs (Auto-fills if empty) -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_courses">Free Notes / PDF URL (Optional)</label>
+                    <input type="url" id="admin_courses" name="courses" class="form-control" placeholder="Leave blank to auto-match from library">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="admin_video_url">YouTube Video Course URL (Optional)</label>
+                    <input type="url" id="admin_video_url" name="video_url" class="form-control" placeholder="Leave blank to auto-match YouTube course">
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="cancelAdminPostModalBtn" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-primary" style="font-weight: 700;">
+                    🚀 Publish Live to Student Dashboard &rarr;
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('adminPostModal');
+    const openBtns = document.querySelectorAll('.open-post-modal-trigger');
+    const closeBtn = document.getElementById('closeAdminPostModalBtn');
+    const cancelBtn = document.getElementById('cancelAdminPostModalBtn');
+    const companySelect = document.getElementById('admin_company_select');
+    const customWrapper = document.getElementById('customCompanyWrapper');
+
+    openBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+        });
+    });
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    if (companySelect && customWrapper) {
+        companySelect.addEventListener('change', () => {
+            if (companySelect.value === 'custom') {
+                customWrapper.style.display = 'block';
+            } else {
+                customWrapper.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
 {% endblock %}

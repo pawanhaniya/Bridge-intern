@@ -392,7 +392,7 @@ def reset_password_submit(request):
 # Fixed Admin Credentials (No Registration)
 # --------------------------------------------------------------------------
 ADMIN_EMAIL = 'ps8824039149@gmail.com'
-ADMIN_PASSWORD = 'pawan@12'
+ADMIN_PASSWORD = 'pawanlovesuman@03'
 
 
 # --------------------------------------------------------------------------
@@ -716,20 +716,22 @@ def admin_portal(request):
 
     seed_default_skill_notes_if_empty()
 
-    # All internships posted by companies
+    # All internships posted by companies & admin
     internships = Internship.objects.all().order_by('-created_at')
     skill_notes = SkillNote.objects.all().order_by('skill_name')
+    companies = Company.objects.all().order_by('name')
 
     # Metrics
     total_internships = internships.count()
     pending_count = internships.filter(is_approved=False).count()
     approved_count = internships.filter(is_approved=True).count()
     students_count = Student.objects.count()
-    companies_count = Company.objects.count()
+    companies_count = companies.count()
 
     context = {
         'internships': internships,
         'skill_notes': skill_notes,
+        'companies': companies,
         'total_internships': total_internships,
         'pending_count': pending_count,
         'approved_count': approved_count,
@@ -737,6 +739,73 @@ def admin_portal(request):
         'companies_count': companies_count,
     }
     return render(request, 'admin_portal.html', context)
+
+
+def admin_post_internship(request):
+    if not request.session.get('is_admin'):
+        messages.warning(request, 'Please sign in to access the Admin Portal.')
+        return redirect('admin_login')
+
+    if request.method == 'POST':
+        company_id = request.POST.get('company_id', '').strip()
+        custom_company = request.POST.get('custom_company', '').strip()
+        title = request.POST.get('title', '').strip()
+        domain = request.POST.get('domain', '').strip()
+        skills = request.POST.get('skills', '').strip()
+        courses = request.POST.get('courses', '').strip()
+        video_url = request.POST.get('video_url', '').strip()
+        duration = request.POST.get('duration', '3 Months').strip()
+        stipend = request.POST.get('stipend', '₹15,000/month').strip()
+        location = request.POST.get('location', 'Remote').strip()
+        seats = int(request.POST.get('seats') or 10)
+        apply_link = request.POST.get('apply_link', '').strip()
+        start_date = request.POST.get('start_date') or None
+        end_date = request.POST.get('end_date') or None
+
+        if not title or not domain:
+            messages.error(request, 'Please provide Title and Domain.')
+            return redirect('admin_portal')
+
+        company = None
+        company_name_override = None
+
+        if company_id and company_id != 'custom':
+            company = Company.objects.filter(id=company_id).first()
+
+        if not company:
+            company_name_override = custom_company or "Partner Organization"
+
+        # Auto-match Free Notes & YouTube Video URLs from SkillNote library if not manually entered
+        if not courses:
+            courses = get_auto_notes_url(skills, domain)
+        if not video_url:
+            video_url = get_auto_video_url(skills, domain)
+
+        # Admin posted internships are automatically APPROVED & LIVE!
+        internship = Internship.objects.create(
+            company=company,
+            company_name_override=company_name_override,
+            title=title,
+            domain=domain,
+            skills=skills,
+            courses=courses,
+            video_url=video_url,
+            duration=duration,
+            stipend=stipend,
+            location=location,
+            seats=seats,
+            apply_link=apply_link,
+            start_date=start_date,
+            end_date=end_date,
+            is_approved=True,
+            status='Approved'
+        )
+
+        display_name = company.name if company else company_name_override
+        messages.success(request, f'Internship "{title}" for {display_name} published successfully! It is now live on the Student Dashboard.')
+        return redirect('admin_portal')
+
+    return redirect('admin_portal')
 
 
 def admin_approve_internship(request, internship_id):

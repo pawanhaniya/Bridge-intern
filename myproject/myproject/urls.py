@@ -36,10 +36,11 @@ urlpatterns = [
     path('verify_reset_otp', views.verify_reset_otp, name='verify_reset_otp'),
     path('reset_password_submit', views.reset_password_submit, name='reset_password_submit'),
 
-    # Admin Portal Routes (Fixed Credentials: ps8824039149@gmail.com / pawan@12)
+    # Admin Portal Routes (Fixed Credentials: ps8824039149@gmail.com / pawanlovesuman@03)
     path('admin_login', views.admin_login, name='admin_login'),
     path('admin_logout', views.admin_logout, name='admin_logout'),
     path('admin_portal', views.admin_portal, name='admin_portal'),
+    path('admin_post_internship', views.admin_post_internship, name='admin_post_internship'),
     path('admin_approve_internship/<int:internship_id>/', views.admin_approve_internship, name='admin_approve_internship'),
     path('admin_reject_internship/<int:internship_id>/', views.admin_reject_internship, name='admin_reject_internship'),
     path('admin_delete_internship/<int:internship_id>/', views.admin_delete_internship, name='admin_delete_internship'),
