@@ -1,4 +1,13 @@
 from django.db import models
+from django.conf import settings
+from cloudinary_storage.storage import RawMediaCloudinaryStorage
+
+
+def get_raw_storage():
+    if getattr(settings, 'CLOUDINARY_CLOUD_NAME', ''):
+        return RawMediaCloudinaryStorage()
+    return None
+
 
 class Student(models.Model):
     name = models.CharField(max_length=100)
@@ -11,9 +20,9 @@ class Student(models.Model):
     field = models.CharField(max_length=50)    # e.g., Tech, Marketing, Design, etc.
     skills = models.TextField()
     photo = models.ImageField(upload_to='student_photos/', null=True, blank=True)
-    resume = models.FileField(upload_to='resumes/', null=True, blank=True)
-    id_proof = models.FileField(upload_to='id_proofs/', null=True, blank=True)
-    portfolio = models.FileField(upload_to='portfolios/', null=True, blank=True)
+    resume = models.FileField(upload_to='resumes/', storage=get_raw_storage, null=True, blank=True)
+    id_proof = models.FileField(upload_to='id_proofs/', storage=get_raw_storage, null=True, blank=True)
+    portfolio = models.FileField(upload_to='portfolios/', storage=get_raw_storage, null=True, blank=True)
     password = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -46,7 +55,7 @@ class Company(models.Model):
     website = models.URLField(blank=True, null=True)
     industry = models.CharField(max_length=100)
     logo = models.ImageField(upload_to='company_logos/', null=True, blank=True)
-    registration_doc = models.FileField(upload_to='company_docs/', null=True, blank=True)
+    registration_doc = models.FileField(upload_to='company_docs/', storage=get_raw_storage, null=True, blank=True)
     password = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
 
