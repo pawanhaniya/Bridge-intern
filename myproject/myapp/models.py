@@ -29,6 +29,15 @@ class Student(models.Model):
             pass
         return '/static/myapp/profile1.jpeg'
 
+    @property
+    def resume_url(self):
+        try:
+            if self.resume and hasattr(self.resume, 'url') and self.resume.url:
+                return self.resume.url
+        except Exception:
+            pass
+        return None
+
 
 class Company(models.Model):
     name = models.CharField(max_length=150)

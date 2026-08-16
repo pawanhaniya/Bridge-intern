@@ -313,8 +313,8 @@
                                             </div>
 
                                             <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-                                                {% if app.student.resume %}
-                                                    <a href="{{ app.student.resume.url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 6px 14px; font-size: 12px; text-decoration: none;">
+                                                {% if app.student.resume_url %}
+                                                    <a href="{{ app.student.resume_url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 6px 14px; font-size: 12px; text-decoration: none;">
                                                         📄 View / Download CV
                                                     </a>
                                                 {% else %}
