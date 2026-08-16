@@ -186,16 +186,24 @@ EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.Email
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'Bridge Portal <noreply@bridgeintern.com>')
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'pawanasou.269haniya@gmail.com')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'umgd fgkc qbti plke')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Bridge Portal <pawanasou.269haniya@gmail.com>')
 EMAIL_TIMEOUT = 10
+
+# ------------------------------------------------------------------------------
+# HTTPS REST Email API (Resend & Brevo - Bypasses Render Cloud SMTP Port Blocking)
+# ------------------------------------------------------------------------------
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '')
+RESEND_FROM_EMAIL = os.getenv('RESEND_FROM_EMAIL', 'Bridge Portal <onboarding@resend.dev>')
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '')
+BREVO_SENDER_EMAIL = os.getenv('BREVO_SENDER_EMAIL', 'pawanasou.269haniya@gmail.com')
 
 # ------------------------------------------------------------------------------
 # SMS Gateway Configuration (Fast2SMS / Twilio / MSG91)
 # ------------------------------------------------------------------------------
 SMS_GATEWAY_PROVIDER = os.getenv('SMS_GATEWAY_PROVIDER', 'fast2sms').lower()
-FAST2SMS_API_KEY = os.getenv('FAST2SMS_API_KEY', '')
+FAST2SMS_API_KEY = os.getenv('FAST2SMS_API_KEY', 'gxePv83S0MuzQBikV6twXpLYElna4oyH5ZTKWcsN1drJRFU9jqWIaMr6BvNQcCqF5l8Yzy41AG7tb9id')
 TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
 TWILIO_PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER', '')
