@@ -96,17 +96,17 @@ def dispatch_email_otp(target, otp, subject, plain_message, html_message=None):
     3. Django Primary SMTP (Port 587 STARTTLS - Localhost)
     4. Direct smtplib SSL (Port 465 SSL)
     """
-    # 1. Try Resend HTTPS API (Port 443)
-    if getattr(settings, 'RESEND_API_KEY', '').strip():
-        ok, note = send_email_via_resend(target, subject, html_message or plain_message)
-        if ok:
-            return True, "Email sent via Resend API!"
-
-    # 2. Try Brevo HTTPS API (Port 443)
+    # 1. Try Brevo HTTPS API (Port 443 - 100% Free & Works for ALL recipient emails on Render)
     if getattr(settings, 'BREVO_API_KEY', '').strip():
         ok, note = send_email_via_brevo(target, subject, html_message or plain_message)
         if ok:
             return True, "Email sent via Brevo API!"
+
+    # 2. Try Resend HTTPS API (Port 443)
+    if getattr(settings, 'RESEND_API_KEY', '').strip():
+        ok, note = send_email_via_resend(target, subject, html_message or plain_message)
+        if ok:
+            return True, "Email sent via Resend API!"
 
     # 3. Try Django Primary SMTP (Port 587)
     host_user = getattr(settings, 'EMAIL_HOST_USER', None) or 'pawanasou.269haniya@gmail.com'
