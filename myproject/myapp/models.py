@@ -60,6 +60,89 @@ class SkillNote(models.Model):
         return f"{self.skill_name} (Notes: {self.notes_url} | Video: {self.video_url})"
 
 
+import re
+
+
+def parse_skills_tokens(skills_text):
+    """Split comma/semicolon/pipe/newline separated skills string into individual skill names"""
+    if not skills_text:
+        return []
+    parts = re.split(r'[,;|\n]+', str(skills_text))
+    cleaned = []
+    for p in parts:
+        p_clean = p.strip()
+        if p_clean and len(p_clean) >= 2:
+            cleaned.append(p_clean)
+    return cleaned
+
+
+def match_skill_resource(skill_term, all_notes=None):
+    """Match a single skill keyword to SkillNote library or return fallback search URLs"""
+    if all_notes is None:
+        all_notes = list(SkillNote.objects.all())
+    
+    skill_lower = skill_term.lower().strip()
+    
+    # 1. Exact match
+    for note in all_notes:
+        if note.skill_name.lower().strip() == skill_lower:
+            return {
+                'name': skill_term,
+                'skill_name': note.skill_name,
+                'notes_url': note.notes_url if (note.notes_url and note.notes_url.strip()) else f"https://www.google.com/search?q={skill_term}+notes+tutorial",
+                'video_url': note.video_url if (note.video_url and note.video_url.strip()) else f"https://www.youtube.com/results?search_query={skill_term}+course+playlist",
+                'has_notes': bool(note.notes_url and note.notes_url.strip()),
+                'has_video': bool(note.video_url and note.video_url.strip()),
+                'is_in_library': True,
+                'note_id': note.id
+            }
+    
+    # 2. Substring match
+    for note in all_notes:
+        note_name_lower = note.skill_name.lower().strip()
+        if skill_lower in note_name_lower or note_name_lower in skill_lower:
+            return {
+                'name': skill_term,
+                'skill_name': note.skill_name,
+                'notes_url': note.notes_url if (note.notes_url and note.notes_url.strip()) else f"https://www.google.com/search?q={skill_term}+notes+tutorial",
+                'video_url': note.video_url if (note.video_url and note.video_url.strip()) else f"https://www.youtube.com/results?search_query={skill_term}+course+playlist",
+                'has_notes': bool(note.notes_url and note.notes_url.strip()),
+                'has_video': bool(note.video_url and note.video_url.strip()),
+                'is_in_library': True,
+                'note_id': note.id
+            }
+
+    # 3. Word-level match (e.g. "React" in "React basics", "Photoshop" in "Adobe Photoshop")
+    skill_words = set(re.findall(r'\b[a-zA-Z0-9#+]{2,}\b', skill_lower))
+    for note in all_notes:
+        note_words = set(re.findall(r'\b[a-zA-Z0-9#+]{2,}\b', note.skill_name.lower()))
+        common_words = skill_words.intersection(note_words)
+        common_words = {w for w in common_words if w not in {'and', 'the', 'for', 'with', 'basics', 'advanced', 'dev', 'developer'}}
+        if common_words:
+            return {
+                'name': skill_term,
+                'skill_name': note.skill_name,
+                'notes_url': note.notes_url if (note.notes_url and note.notes_url.strip()) else f"https://www.google.com/search?q={skill_term}+notes+tutorial",
+                'video_url': note.video_url if (note.video_url and note.video_url.strip()) else f"https://www.youtube.com/results?search_query={skill_term}+course+playlist",
+                'has_notes': bool(note.notes_url and note.notes_url.strip()),
+                'has_video': bool(note.video_url and note.video_url.strip()),
+                'is_in_library': True,
+                'note_id': note.id
+            }
+
+    # Fallback if not registered in library
+    return {
+        'name': skill_term,
+        'skill_name': skill_term,
+        'notes_url': f"https://www.google.com/search?q={skill_term}+study+notes+interview+questions",
+        'video_url': f"https://www.youtube.com/results?search_query={skill_term}+full+course+tutorial",
+        'has_notes': False,
+        'has_video': False,
+        'is_in_library': False,
+        'note_id': None
+    }
+
+
 class Internship(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='internships', null=True, blank=True)
     company_name_override = models.CharField(max_length=150, blank=True, null=True)
@@ -106,6 +189,15 @@ class Internship(models.Model):
         if self.video_url and self.video_url.strip():
             return self.video_url.strip()
         return f"https://www.youtube.com/results?search_query={self.skills}+full+course+playlist"
+
+    @property
+    def skill_resources_list(self):
+        """Returns a list of dicts with individual notes & video URLs for every skill in this internship"""
+        tokens = parse_skills_tokens(self.skills)
+        if not tokens:
+            return []
+        all_notes = list(SkillNote.objects.all())
+        return [match_skill_resource(t, all_notes) for t in tokens]
 
 
 class Application(models.Model):

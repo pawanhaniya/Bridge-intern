@@ -94,7 +94,7 @@
     {% endif %}
 
     <!-- Admin KPI Cards -->
-    <div class="admin-grid reveal-3d reveal-delay-1">
+    <div class="admin-grid reveal-3d reveal-delay-1" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
         <div class="glass-panel" style="padding: 20px;">
             <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Pending Approvals</div>
             <div style="font-size: 30px; font-weight: 800; color: #d97706; margin: 4px 0;">{{ pending_count }} Roles</div>
@@ -117,6 +117,12 @@
             <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Partner Companies</div>
             <div style="font-size: 30px; font-weight: 800; color: #0284c7; margin: 4px 0;">{{ companies_count }}</div>
             <div style="font-size: 11px; color: var(--text-muted);">Registered employers</div>
+        </div>
+
+        <div class="glass-panel" style="padding: 20px; {% if missing_skills_count > 0 %}border-left: 4px solid #ef4444;{% endif %}">
+            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Skills Missing Resources</div>
+            <div style="font-size: 30px; font-weight: 800; {% if missing_skills_count > 0 %}color: #ef4444;{% else %}color: #059669;{% endif %} margin: 4px 0;">{{ missing_skills_count }} Skills</div>
+            <div style="font-size: 11px; color: var(--text-muted);">{% if missing_skills_count > 0 %}Requires Notes / Video Upload{% else %}All skills mapped!{% endif %}</div>
         </div>
     </div>
 
@@ -225,8 +231,86 @@
         </div>
     </section>
 
-    <!-- SECTION 2: Skill Notes & YouTube Video Library Manager -->
-    <section class="glass-panel reveal-3d reveal-delay-3" style="padding: 28px; margin-bottom: 40px;">
+    <!-- SECTION 2: Missing Skill Resources Alert & Quick Upload -->
+    <section class="glass-panel reveal-3d" style="padding: 28px; margin-bottom: 36px; border: 1px solid {% if missing_skills_count > 0 %}#fca5a5; background: #fffaf0;{% else %}#bbf7d0; background: #f0fdf4;{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 22px;">{% if missing_skills_count > 0 %}⚠️{% else %}✅{% endif %}</span>
+                    <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin: 0;">
+                        Required Skills Resource Status (Notes &amp; Video Courses)
+                    </h2>
+                    {% if missing_skills_count > 0 %}
+                        <span class="badge badge-rejected" style="font-size: 11px; font-weight: 700;">{{ missing_skills_count }} Pending Upload</span>
+                    {% else %}
+                        <span class="badge badge-approved" style="font-size: 11px; font-weight: 700;">All Complete</span>
+                    {% endif %}
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 4px 0 0 0;">
+                    Shows required skills across internships that lack complete Free Notes or YouTube video course links in the library.
+                </p>
+            </div>
+        </div>
+
+        {% if missing_skills_count > 0 %}
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Required Skill</th>
+                        <th>Domain</th>
+                        <th>Used in Internship Role(s)</th>
+                        <th>Missing Content</th>
+                        <th>Quick Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in missing_skill_resources %}
+                    <tr>
+                        <td style="font-weight: 700; color: #1e293b;">
+                            ⚡ {{ item.skill_name }}
+                        </td>
+                        <td>
+                            <span class="badge badge-tech">{{ item.domain|default:"Tech" }}</span>
+                        </td>
+                        <td style="font-size: 12px; color: var(--text-muted); max-width: 250px;">
+                            {% for role in item.internships %}
+                                <div>• {{ role }}</div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if item.missing_notes and item.missing_video %}
+                                <span class="badge badge-rejected">❌ Missing Notes &amp; Video</span>
+                            {% elif item.missing_notes %}
+                                <span class="badge badge-pending">⚠️ Missing Notes Link</span>
+                            {% elif item.missing_video %}
+                                <span class="badge badge-pending">⚠️ Missing YouTube Video</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn-material btn-primary btn-pill quick-upload-btn" 
+                                    data-skill="{{ item.skill_name }}" 
+                                    data-domain="{{ item.domain|default:'Tech' }}"
+                                    data-notes="{{ item.existing_notes_url }}"
+                                    data-video="{{ item.existing_video_url }}"
+                                    style="padding: 5px 14px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                📤 Upload Notes &amp; Video
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="padding: 16px; border-radius: var(--radius-md); background: #dcfce7; color: #166534; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <span>🎉</span> All skills in active internships have complete notes and YouTube video course links mapped!
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- SECTION 3: Skill Notes & YouTube Video Library Manager -->
+    <section class="glass-panel reveal-3d reveal-delay-3" id="skillLibrarySection" style="padding: 28px; margin-bottom: 40px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
             <div>
                 <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">
@@ -239,32 +323,32 @@
         </div>
 
         <!-- Add New Skill Resource Form -->
-        <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px;">
-            <h3 style="font-size: 14px; font-weight: 700; color: #4f46e5; margin-bottom: 12px;">➕ Add / Update Skill Resources</h3>
-            <form method="POST" action="{% url 'admin_add_skill_note' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px; gap: 12px; align-items: end;">
+        <div id="addSkillCard" style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px; transition: box-shadow 0.3s ease;">
+            <h3 style="font-size: 14px; font-weight: 700; color: #4f46e5; margin-bottom: 12px;" id="formHeading">➕ Add / Update Skill Resources</h3>
+            <form method="POST" action="{% url 'admin_add_skill_note' %}" id="addSkillResourceForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px; gap: 12px; align-items: end;">
                 {% csrf_token %}
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" style="margin-bottom: 4px;">Skill Name *</label>
-                    <input type="text" name="skill_name" class="form-control" placeholder="e.g. Python, React, Flutter, SQL" required>
+                    <input type="text" id="skill_name_input" name="skill_name" class="form-control" placeholder="e.g. Python, React, Flutter, SQL" required>
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" style="margin-bottom: 4px;">Free Notes / Tutorial URL *</label>
-                    <input type="url" name="notes_url" class="form-control" placeholder="https://www.w3schools.com/python/" required>
+                    <input type="url" id="notes_url_input" name="notes_url" class="form-control" placeholder="https://www.w3schools.com/python/" required>
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" style="margin-bottom: 4px;">YouTube Course Video URL</label>
-                    <input type="url" name="video_url" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+                    <input type="url" id="video_url_input" name="video_url" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" style="margin-bottom: 4px;">Domain Category</label>
-                    <select name="domain" class="form-control">
+                    <select id="domain_select" name="domain" class="form-control">
                         <option value="Tech">Tech</option>
                         <option value="Marketing">Marketing</option>
                         <option value="Design">Design</option>
                         <option value="Non-Tech">Non-Tech</option>
                     </select>
                 </div>
-                <button type="submit" class="btn-material btn-primary" style="height: 42px;">
+                <button type="submit" id="saveSkillBtn" class="btn-material btn-primary" style="height: 42px;">
                     Save Resource
                 </button>
             </form>
@@ -482,6 +566,47 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Quick Upload Resource button handler
+    const quickUploadBtns = document.querySelectorAll('.quick-upload-btn');
+    const skillNameInput = document.getElementById('skill_name_input');
+    const notesUrlInput = document.getElementById('notes_url_input');
+    const videoUrlInput = document.getElementById('video_url_input');
+    const domainSelect = document.getElementById('domain_select');
+    const addSkillCard = document.getElementById('addSkillCard');
+    const formHeading = document.getElementById('formHeading');
+
+    quickUploadBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const skill = btn.getAttribute('data-skill') || '';
+            const domain = btn.getAttribute('data-domain') || 'Tech';
+            const notes = btn.getAttribute('data-notes') || '';
+            const video = btn.getAttribute('data-video') || '';
+
+            if (skillNameInput) skillNameInput.value = skill;
+            if (domainSelect) domainSelect.value = domain;
+            if (notesUrlInput) notesUrlInput.value = notes;
+            if (videoUrlInput) videoUrlInput.value = video;
+
+            if (formHeading) {
+                formHeading.innerHTML = `📤 Upload Resources for <span style="color: #059669;">"${skill}"</span>`;
+            }
+
+            if (addSkillCard) {
+                addSkillCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                addSkillCard.style.boxShadow = '0 0 0 3px #4f46e5, 0 10px 25px -5px rgba(79, 70, 229, 0.3)';
+                setTimeout(() => {
+                    if (!notes) {
+                        if (notesUrlInput) notesUrlInput.focus();
+                    } else if (!video) {
+                        if (videoUrlInput) videoUrlInput.focus();
+                    } else {
+                        if (notesUrlInput) notesUrlInput.focus();
+                    }
+                }, 400);
+            }
+        });
+    });
 });
 </script>
 {% endblock %}

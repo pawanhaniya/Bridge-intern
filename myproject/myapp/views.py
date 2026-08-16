@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.http import JsonResponse
-from .models import Student, Company, Internship, Application, SkillNote
+from .models import Student, Company, Internship, Application, SkillNote, parse_skills_tokens, match_skill_resource
 
 from django.core.mail import send_mail
 from django.conf import settings
@@ -822,6 +822,41 @@ def admin_portal(request):
     students_count = Student.objects.count()
     companies_count = companies.count()
 
+    # Identify skills required by internships that are missing notes or videos in SkillNote library
+    all_notes = list(skill_notes)
+    missing_skills_map = {}
+    
+    for internship in internships:
+        tokens = parse_skills_tokens(internship.skills)
+        for token in tokens:
+            token_clean = token.strip()
+            token_key = token_clean.lower()
+            
+            match_res = match_skill_resource(token_clean, all_notes)
+            has_notes = match_res.get('has_notes', False)
+            has_video = match_res.get('has_video', False)
+            
+            if not has_notes or not has_video:
+                if token_key not in missing_skills_map:
+                    missing_skills_map[token_key] = {
+                        'skill_name': token_clean,
+                        'matched_name': match_res.get('skill_name') if match_res.get('is_in_library') else token_clean,
+                        'domain': internship.domain,
+                        'has_notes': has_notes,
+                        'has_video': has_video,
+                        'missing_notes': not has_notes,
+                        'missing_video': not has_video,
+                        'existing_notes_url': match_res.get('notes_url') if has_notes else '',
+                        'existing_video_url': match_res.get('video_url') if has_video else '',
+                        'internships': [internship.title],
+                    }
+                else:
+                    if internship.title not in missing_skills_map[token_key]['internships']:
+                        missing_skills_map[token_key]['internships'].append(internship.title)
+
+    missing_skill_resources = list(missing_skills_map.values())
+    missing_skills_count = len(missing_skill_resources)
+
     context = {
         'internships': internships,
         'skill_notes': skill_notes,
@@ -831,6 +866,8 @@ def admin_portal(request):
         'approved_count': approved_count,
         'students_count': students_count,
         'companies_count': companies_count,
+        'missing_skill_resources': missing_skill_resources,
+        'missing_skills_count': missing_skills_count,
     }
     return render(request, 'admin_portal.html', context)
 
@@ -972,14 +1009,16 @@ def admin_add_skill_note(request):
         video_url = request.POST.get('video_url', '').strip()
         domain = request.POST.get('domain', '').strip()
 
-        if skill_name and notes_url:
+        if skill_name and (notes_url or video_url):
+            if not notes_url:
+                notes_url = f"https://www.google.com/search?q={skill_name}+study+notes+interview+questions"
             SkillNote.objects.update_or_create(
                 skill_name=skill_name,
                 defaults={'notes_url': notes_url, 'video_url': video_url, 'domain': domain}
             )
-            messages.success(request, f'Resource links saved for "{skill_name}". Matching internships will automatically inherit both Free Notes and YouTube course links.')
+            messages.success(request, f'Resource links saved for "{skill_name}". Matching internships will now have updated Notes and Video course links.')
         else:
-            messages.error(request, 'Please provide Skill Name and Notes URL.')
+            messages.error(request, 'Please provide Skill Name and at least Notes URL or Video URL.')
 
     return redirect('admin_portal')
 
