@@ -36,7 +36,7 @@
                         1. T&amp;P Officer Information &amp; OTP Verification
                     </h3>
                     
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px;">
                         <div class="form-group">
                             <label class="form-label" for="user_name">Officer Full Name *</label>
                             <input type="text" id="user_name" name="user_name" class="form-control" placeholder="e.g. Dr. Rajesh Sharma" required>
@@ -44,6 +44,11 @@
                         <div class="form-group">
                             <label class="form-label" for="designation">Designation / Role *</label>
                             <input type="text" id="designation" name="designation" class="form-control" value="Head - Training &amp; Placement Cell" placeholder="e.g. TPO Officer, Placement Director" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="tpo_photo">📷 Officer Profile Photo</label>
+                            <input type="file" id="tpo_photo" name="tpo_photo" class="form-control" accept="image/*">
+                            <small style="font-size: 11px; color: var(--text-muted);">Passport / Profile photo (JPG, PNG, WEBP).</small>
                         </div>
                     </div>
 

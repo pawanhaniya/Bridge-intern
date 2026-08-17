@@ -1823,6 +1823,7 @@ def tpo_register(request):
 
         work_id_proof = request.FILES.get('work_id_proof')
         college_letter_proof = request.FILES.get('college_letter_proof')
+        tpo_photo = request.FILES.get('tpo_photo')
         password = request.POST.get('password', '').strip()
 
         if not user_name or not email or not college_name or not password or not phone:
@@ -1847,6 +1848,7 @@ def tpo_register(request):
             principal_name=principal_name,
             principal_email=principal_email,
             principal_phone=principal_phone,
+            tpo_photo=tpo_photo,
             work_id_proof=work_id_proof,
             college_letter_proof=college_letter_proof,
             is_verified=False,
