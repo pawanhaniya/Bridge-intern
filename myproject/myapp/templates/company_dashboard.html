@@ -265,10 +265,9 @@
                             {% else %}
                                 <span style="color: var(--text-muted); font-size: 12px;">In-Portal</span>
                             {% endif %}
-                        </td>
                         <td>
-                            <button class="btn-material btn-secondary btn-pill toggle-applicants-btn" style="padding: 4px 12px; font-size: 12px;">
-                                👥 {{ internship.applications.count }} Applicants ▾
+                            <button type="button" onclick="toggleApplicantsDrawer(this)" class="btn-material btn-secondary btn-pill toggle-applicants-btn" style="padding: 5px 12px; font-size: 12px; cursor: pointer; font-weight: 700;">
+                                👥 {{ internship.applications.count }} Applicants <span class="arrow-indicator">▾</span>
                             </button>
                         </td>
                         <td>
@@ -286,39 +285,47 @@
                     <tr class="applicants-drawer">
                         <td colspan="8" style="padding: 20px;">
                             <div style="background: white; padding: 20px; border-radius: var(--radius-md); border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
-                                <h4 style="font-family: var(--font-display); font-size: 16px; font-weight: 800; margin-bottom: 16px; color: #1e293b;">
-                                    👥 Registered Candidates for {{ internship.title }} ({{ internship.applications.count }})
-                                </h4>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                                    <h4 style="font-family: var(--font-display); font-size: 16px; font-weight: 800; color: #1e293b; margin: 0;">
+                                        👥 Registered Candidates for {{ internship.title }} ({{ internship.applications.count }})
+                                    </h4>
+                                    <span style="font-size: 12px; color: var(--text-muted);">Click on candidate profile for comprehensive review</span>
+                                </div>
 
                                 {% if internship.applications.all %}
-                                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;">
                                         {% for app in internship.applications.all %}
-                                        <div style="padding: 16px; border: 1px solid #e2e8f0; border-radius: var(--radius-md); background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between;">
+                                        <div style="padding: 16px; border: 1px solid #e2e8f0; border-radius: var(--radius-md); background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
                                             <div>
-                                                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-                                                    <img src="{{ app.student.photo_url }}" alt="{{ app.student.name }}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
-                                                    <div>
-                                                        <div style="font-weight: 700; font-size: 14px; color: #1e293b;">{{ app.student.name }}</div>
-                                                        <div style="font-size: 12px; color: #4f46e5; font-weight: 600;">{{ app.student.branch }} &bull; {{ app.student.year }}</div>
+                                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                                        <img src="{{ app.student.photo_url }}" alt="{{ app.student.name }}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.1);">
+                                                        <div>
+                                                            <div style="font-weight: 800; font-size: 14px; color: #1e293b;">{{ app.student.name }}</div>
+                                                            <div style="font-size: 12px; color: #4f46e5; font-weight: 600;">{{ app.student.branch }} &bull; {{ app.student.year }}</div>
+                                                        </div>
                                                     </div>
+                                                    <button type="button" onclick="openCandidateModal('{{ app.student.name|escapejs }}', '{{ app.student.email|escapejs }}', '{{ app.student.phone|escapejs }}', '{{ app.student.college|escapejs }}', '{{ app.student.branch|escapejs }}', '{{ app.student.year|escapejs }}', '{{ app.student.skills|escapejs }}', '{{ app.student.photo_url }}', '{{ app.student.resume_url|default:'' }}', '{{ app.id }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 4px 8px; color: #4f46e5; border-color: #c7d2fe; flex-shrink: 0;" title="View Full Student Details">
+                                                        👁️ Details
+                                                    </button>
                                                 </div>
 
                                                 <div style="font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
                                                     <div>🏛️ <strong>College:</strong> {{ app.student.college }}</div>
                                                     <div>📧 <strong>Email:</strong> {{ app.student.email }}</div>
                                                     <div>📱 <strong>Phone:</strong> {{ app.student.phone }}</div>
-                                                    <div>⚡ <strong>Skills:</strong> {{ app.student.skills }}</div>
+                                                    <div>⚡ <strong>Skills:</strong> {{ app.student.skills|truncatechars:35 }}</div>
                                                     <div>📅 <strong>Applied on:</strong> {{ app.applied_at|date:"d M Y" }}</div>
                                                 </div>
                                             </div>
 
                                             <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                                 {% if app.student.resume_url %}
-                                                    <a href="{{ app.student.resume_url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 6px 14px; font-size: 12px; text-decoration: none;">
-                                                        📄 View / Download CV
+                                                    <a href="{{ app.student.resume_url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 5px 12px; font-size: 11px; text-decoration: none;">
+                                                        📄 View CV
                                                     </a>
                                                 {% else %}
-                                                    <span style="font-size: 12px; color: var(--text-muted);">No CV attached</span>
+                                                    <span style="font-size: 11px; color: var(--text-muted);">No CV attached</span>
                                                 {% endif %}
                                                 <span id="status-badge-{{ app.id }}" class="badge" style="background: {{ app.status_style.bg }}; color: {{ app.status_style.color }}; border: 1px solid {{ app.status_style.border }}; font-weight: 700; font-size: 11px; padding: 4px 10px;">
                                                     {{ app.status_style.icon }} {{ app.status }}
@@ -386,98 +393,40 @@
 
 <!-- Reusable Messenger Modal Component -->
 {% include 'includes/chat_modal.html' %}
-{% endblock %}
 
-{% block extra_js %}
-<script>
-    // Expand / Collapse Applicants Drawer
-    document.querySelectorAll('.toggle-applicants-btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            const parentRow = this.closest('tr');
-            const nextRow = parentRow.nextElementSibling;
-            if (nextRow && nextRow.classList.contains('applicants-drawer')) {
-                nextRow.style.display = (nextRow.style.display === 'table-row') ? 'none' : 'table-row';
-            }
-        });
-    });
+<!-- MODAL: DETAILED STUDENT PROFILE VIEWER FOR RECRUITERS -->
+<div id="candidateProfileModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <img id="cPhoto" src="" style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #4f46e5; box-shadow: 0 4px 10px rgba(79,70,229,0.2);">
+                <div>
+                    <h3 id="cName" style="font-family: var(--font-display); font-size: 19px; font-weight: 800; color: #1e293b; margin: 0;"></h3>
+                    <div id="cSubtitle" style="font-size: 13px; color: #4f46e5; font-weight: 600;"></div>
+                </div>
+            </div>
+            <button type="button" onclick="closeCandidateModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
 
-    // AJAX Candidate Status Update Handler
-    document.querySelectorAll('.update-applicant-status-form').forEach(form => {
-        form.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const appId = this.getAttribute('data-app-id');
-            const submitBtn = this.querySelector('.save-status-btn');
-            const msgEl = this.querySelector('.status-msg');
-            const badgeEl = document.getElementById(`status-badge-${appId}`);
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 8px;">
+            <div>🏛️ <strong>College / Institute:</strong> <span id="cCollege" style="font-weight: 700; color: #1e293b;"></span></div>
+            <div>🏢 <strong>Branch / Department:</strong> <span id="cBranch" style="font-weight: 700;"></span></div>
+            <div>🎓 <strong>Academic Year:</strong> <span id="cYear"></span></div>
+            <div>📧 <strong>Email Address:</strong> <a id="cEmail" href="" style="color: #4f46e5; font-weight: 600; text-decoration: none;"></a></div>
+            <div>📱 <strong>Phone Number:</strong> <span id="cPhone" style="font-weight: 600;"></span></div>
+            <div>⚡ <strong>Skills &amp; Technologies:</strong> <span id="cSkills" style="color: #059669; font-weight: 700;"></span></div>
+        </div>
 
-            const origBtnText = submitBtn.textContent;
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Saving...';
-
-            const formData = new FormData(this);
-
-            try {
-                const response = await fetch(this.action, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                const data = await response.json();
-
-                if (data.status === 'success') {
-                    if (badgeEl && data.status_style) {
-                        badgeEl.style.background = data.status_style.bg;
-                        badgeEl.style.color = data.status_style.color;
-                        badgeEl.style.borderColor = data.status_style.border;
-                        badgeEl.textContent = `${data.status_style.icon} ${data.new_status}`;
-                    }
-
-                    if (msgEl) {
-                        msgEl.style.display = 'block';
-                        msgEl.style.color = '#059669';
-                        msgEl.textContent = `✓ Status updated to "${data.new_status}"`;
-                        setTimeout(() => { msgEl.style.display = 'none'; }, 3000);
-                    }
-
-                    if (window.showGlassToast) {
-                        window.showGlassToast('Status Updated ✓', `Candidate status changed to "${data.new_status}"`);
-                    }
-                } else {
-                    if (msgEl) {
-                        msgEl.style.display = 'block';
-                        msgEl.style.color = '#dc2626';
-                        msgEl.textContent = data.message || 'Error updating status.';
-                    }
-                }
-            } catch (err) {
-                if (msgEl) {
-                    msgEl.style.display = 'block';
-                    msgEl.style.color = '#dc2626';
-                    msgEl.textContent = 'Server connection error.';
-                }
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = origBtnText;
-            }
-        });
-    });
-});
-
-function openTpoContactModal(collegeName, candidateName) {
-    document.getElementById('tpoMsgCollege').innerText = collegeName;
-    document.getElementById('tpoMsgCandidate').innerText = candidateName;
-    document.getElementById('tpoMsgSubject').value = 'Campus Placement & Pool Drive Inquiry for ' + collegeName;
-    document.getElementById('companyTpoModal').style.display = 'flex';
-}
-
-function closeTpoContactModal() {
-    document.getElementById('companyTpoModal').style.display = 'none';
-}
-</script>
+        <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+            <a id="cResumeBtn" href="" target="_blank" class="btn-material btn-primary" style="font-size: 13px; padding: 9px 18px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                📄 View Full CV / Resume
+            </a>
+            <button type="button" onclick="closeCandidateModal()" class="btn-material btn-secondary" style="font-size: 13px; padding: 9px 18px;">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
 
 <!-- Connect with College TPO Modal for Companies -->
 <div id="companyTpoModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
@@ -520,4 +469,132 @@ function closeTpoContactModal() {
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Expand / Collapse Applicants Drawer
+    function toggleApplicantsDrawer(btn) {
+        const parentRow = btn.closest('tr');
+        const nextRow = parentRow.nextElementSibling;
+        const arrow = btn.querySelector('.arrow-indicator');
+        if (nextRow && nextRow.classList.contains('applicants-drawer')) {
+            if (nextRow.style.display === 'table-row') {
+                nextRow.style.display = 'none';
+                if (arrow) arrow.textContent = '▾';
+            } else {
+                nextRow.style.display = 'table-row';
+                if (arrow) arrow.textContent = '▴';
+            }
+        }
+    }
+
+    // Open Student Details Modal
+    function openCandidateModal(name, email, phone, college, branch, year, skills, photo, resume, appId) {
+        document.getElementById('cPhoto').src = photo || '/static/myapp/profile1.jpeg';
+        document.getElementById('cName').innerText = name;
+        document.getElementById('cSubtitle').innerText = (branch || 'Student') + ' • ' + (year || '');
+        document.getElementById('cCollege').innerText = college || 'Not specified';
+        document.getElementById('cBranch').innerText = branch || 'General';
+        document.getElementById('cYear').innerText = year || 'Current Student';
+        
+        const emailEl = document.getElementById('cEmail');
+        emailEl.innerText = email;
+        emailEl.href = 'mailto:' + email;
+        
+        document.getElementById('cPhone').innerText = phone || 'Not provided';
+        document.getElementById('cSkills').innerText = skills || 'None specified';
+        
+        const resumeBtn = document.getElementById('cResumeBtn');
+        if (resume && resume.trim()) {
+            resumeBtn.href = resume;
+            resumeBtn.style.display = 'inline-flex';
+        } else {
+            resumeBtn.style.display = 'none';
+        }
+
+        document.getElementById('candidateProfileModal').style.display = 'flex';
+    }
+
+    function closeCandidateModal() {
+        document.getElementById('candidateProfileModal').style.display = 'none';
+    }
+
+    function openTpoContactModal(collegeName, candidateName) {
+        document.getElementById('tpoMsgCollege').innerText = collegeName;
+        document.getElementById('tpoMsgCandidate').innerText = candidateName;
+        document.getElementById('tpoMsgSubject').value = 'Campus Placement & Pool Drive Inquiry for ' + collegeName;
+        document.getElementById('companyTpoModal').style.display = 'flex';
+    }
+
+    function closeTpoContactModal() {
+        document.getElementById('companyTpoModal').style.display = 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // AJAX Candidate Status Update Handler
+        document.querySelectorAll('.update-applicant-status-form').forEach(form => {
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const appId = this.getAttribute('data-app-id');
+                const submitBtn = this.querySelector('.save-status-btn');
+                const msgEl = this.querySelector('.status-msg');
+                const badgeEl = document.getElementById(`status-badge-${appId}`);
+
+                const origBtnText = submitBtn.textContent;
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+
+                const formData = new FormData(this);
+
+                try {
+                    const response = await fetch(this.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        if (badgeEl && data.status_style) {
+                            badgeEl.style.background = data.status_style.bg;
+                            badgeEl.style.color = data.status_style.color;
+                            badgeEl.style.borderColor = data.status_style.border;
+                            badgeEl.textContent = `${data.status_style.icon} ${data.new_status}`;
+                        }
+
+                        if (msgEl) {
+                            msgEl.style.display = 'block';
+                            msgEl.style.color = '#059669';
+                            msgEl.textContent = `✓ Status updated to "${data.new_status}"`;
+                            setTimeout(() => { msgEl.style.display = 'none'; }, 3000);
+                        }
+
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Status Updated ✓', `Candidate status changed to "${data.new_status}"`);
+                        }
+                    } else {
+                        if (msgEl) {
+                            msgEl.style.display = 'block';
+                            msgEl.style.color = '#dc2626';
+                            msgEl.textContent = data.message || 'Error updating status.';
+                        }
+                    }
+                } catch (err) {
+                    if (msgEl) {
+                        msgEl.style.display = 'block';
+                        msgEl.style.color = '#dc2626';
+                        msgEl.textContent = 'Server connection error.';
+                    }
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = origBtnText;
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}
