@@ -302,11 +302,24 @@
                                 <div style="font-size: 12px; margin-bottom: 4px;">
                                     <strong>{{ conn.total_apps }}</strong> Applied | <span style="color: #059669; font-weight: 700;">{{ conn.selected_count }} Selected</span>
                                 </div>
-                                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                <div style="display: flex; flex-direction: column; gap: 4px;">
                                     {% for app in conn.apps|slice:":3" %}
-                                        <span style="background: {{ app.status_style.bg }}; color: {{ app.status_style.color }}; border: 1px solid {{ app.status_style.border }}; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;" title="{{ app.internship.title }} ({{ app.internship.display_company_name }})">
-                                            {{ app.internship.title|truncatechars:18 }}: {{ app.status }}
-                                        </span>
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px 6px; font-size: 11px;">
+                                            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;" title="{{ app.internship.title }} ({{ app.internship.display_company_name }})">
+                                                <strong>{{ app.internship.title|truncatechars:12 }}</strong>
+                                                <span style="color: var(--text-muted); font-size: 10px;">• {{ app.internship.display_company_name|truncatechars:10 }}</span>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                                                <span style="background: {{ app.status_style.bg }}; color: {{ app.status_style.color }}; border: 1px solid {{ app.status_style.border }}; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;">
+                                                    {{ app.status }}
+                                                </span>
+                                                {% if app.internship.company %}
+                                                <button type="button" onclick="openDirectMessageModal('company', '{{ app.internship.company.id }}', '{{ app.internship.display_company_name|escapejs }}', 'Inquiry regarding candidate {{ conn.student.name|escapejs }} for {{ app.internship.title|escapejs }}')" class="btn-material btn-secondary" style="font-size: 10px; padding: 1px 5px; color: #4f46e5; border-color: #c7d2fe;" title="Message {{ app.internship.display_company_name }} about {{ conn.student.name }}">
+                                                    💬 Msg
+                                                </button>
+                                                {% endif %}
+                                            </div>
+                                        </div>
                                     {% empty %}
                                         <span style="font-size: 11px; color: var(--text-muted);">No applications yet</span>
                                     {% endfor %}
@@ -320,7 +333,7 @@
                                     <button type="button" onclick="openEditStudentModal('{{ conn.id }}', '{{ conn.student.name }}', '{{ conn.roll_no }}', '{{ conn.passout_batch }}', '{{ conn.branch }}', '{{ conn.campus_name }}', '{{ conn.student.skills }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 6px 10px; color: #4f46e5;">
                                         ✏️ Edit
                                     </button>
-                                    <button type="button" onclick="openDirectMessageModal('student', '{{ conn.student.id }}', '{{ conn.student.name }}')" class="btn-material btn-primary" style="font-size: 11px; padding: 6px 10px;">
+                                    <button type="button" onclick="openDirectMessageModal('student', '{{ conn.student.id }}', '{{ conn.student.name }}', 'Placement Cell Guidance for {{ conn.student.name|escapejs }}')" class="btn-material btn-primary" style="font-size: 11px; padding: 6px 10px;">
                                         💬 Msg
                                     </button>
                                 </div>
@@ -344,24 +357,33 @@
                             <!-- List of all applications -->
                             <div class="apps-list">
                                 {% for a in conn.apps %}
-                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                            <div style="font-weight: 700; color: #1e293b;">{{ a.internship.title }}</div>
-                                            <span style="background: {{ a.status_style.bg }}; color: {{ a.status_style.color }}; border: 1px solid {{ a.status_style.border }}; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
-                                                {{ a.status_style.icon }} {{ a.status }}
-                                            </span>
-                                        </div>
-                                        <div style="font-size: 12px; color: var(--text-muted);">
-                                            🏢 <strong>{{ a.internship.display_company_name }}</strong> &bull; 💰 ₹ {{ a.internship.stipend }}/mo &bull; ⏱ {{ a.internship.duration }}
+                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 10px;">
+                                            <div>
+                                                <div style="font-weight: 800; font-size: 14px; color: #1e293b;">{{ a.internship.title }}</div>
+                                                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                                                    🏢 <strong>{{ a.internship.display_company_name }}</strong> &bull; 💰 ₹ {{ a.internship.stipend }}/mo &bull; ⏱ {{ a.internship.duration }}
+                                                </div>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                                                <span style="background: {{ a.status_style.bg }}; color: {{ a.status_style.color }}; border: 1px solid {{ a.status_style.border }}; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 9999px;">
+                                                    {{ a.status_style.icon }} {{ a.status }}
+                                                </span>
+                                                {% if a.internship.company %}
+                                                <button type="button" onclick="openDirectMessageModal('company', '{{ a.internship.company.id }}', '{{ a.internship.display_company_name|escapejs }}', 'Inquiry regarding candidate {{ conn.student.name|escapejs }} for {{ a.internship.title|escapejs }}')" class="btn-material btn-primary" style="font-size: 11px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px;" title="Message Company Recruiter regarding this candidate">
+                                                    💬 Msg Company
+                                                </button>
+                                                {% endif %}
+                                            </div>
                                         </div>
                                         {% if a.company_note %}
-                                            <div style="margin-top: 6px; font-size: 11px; background: #fff; padding: 6px 8px; border-radius: 4px; border-left: 3px solid #6366f1; color: #475569;">
-                                                💬 <strong>Company Note:</strong> {{ a.company_note }}
+                                            <div style="margin-top: 8px; font-size: 11px; background: #fff; padding: 8px 10px; border-radius: 6px; border-left: 3px solid #6366f1; color: #334155;">
+                                                💬 <strong>Recruiter / Company Note:</strong> {{ a.company_note }}
                                             </div>
                                         {% endif %}
                                     </div>
                                 {% empty %}
-                                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px;">Student has not applied to any internships yet.</div>
+                                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 16px; background: #f8fafc; border-radius: 8px;">Student has not applied to any internships yet.</div>
                                 {% endfor %}
                             </div>
                         </div>
@@ -806,10 +828,11 @@ function closeRejectModal() {
     document.getElementById('rejectStudentModal').style.display = 'none';
 }
 
-function openDirectMessageModal(type, targetId, targetName) {
+function openDirectMessageModal(type, targetId, targetName, defaultSubject) {
     document.getElementById('d_recipient_type').value = type;
     document.getElementById('d_recipient_id').value = targetId;
     document.getElementById('d_recipient_name').value = targetName;
+    document.getElementById('d_subject').value = defaultSubject || (type === 'company' ? 'Campus Placement Inquiry & Candidate Discussion' : 'Campus Placement Guidance & Updates');
     document.getElementById('d_message').value = '';
     document.getElementById('directMsgModal').style.display = 'flex';
 }
