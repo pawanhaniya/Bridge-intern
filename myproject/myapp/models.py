@@ -65,6 +65,9 @@ class Company(models.Model):
     industry = models.CharField(max_length=100)
     logo = models.ImageField(upload_to='company_logos/', null=True, blank=True)
     registration_doc = models.FileField(upload_to='company_docs/', storage=get_raw_storage, null=True, blank=True)
+    recruiter_work_id = models.FileField(upload_to='company_work_ids/', storage=get_raw_storage, null=True, blank=True, help_text="Recruiter / HR Work ID Proof")
+    authorization_letter = models.FileField(upload_to='company_auth_letters/', storage=get_raw_storage, null=True, blank=True, help_text="Official Authorization / Adhikar Letter")
+    is_verified = models.BooleanField(default=False, help_text="Approved by Super Admin")
     password = models.CharField(max_length=255)
     last_activity = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -312,4 +315,99 @@ class ChatMessage(models.Model):
 
     def __str__(self):
         return f"[{self.sender_type.upper()}] App #{self.application_id}: {self.message[:30]}"
+
+
+class TPOffice(models.Model):
+    """Training & Placement Officer / College Placement Cell"""
+    user_name = models.CharField(max_length=120)
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=20)
+    college_name = models.CharField(max_length=250)
+    designation = models.CharField(max_length=150, default='Head - Training & Placement')
+    unique_code = models.CharField(max_length=50, unique=True, db_index=True)
+    has_multiple_campuses = models.BooleanField(default=False)
+    campuses_list = models.TextField(blank=True, null=True, help_text="Comma-separated campus names e.g. Main Campus, North Campus")
+    principal_name = models.CharField(max_length=150, blank=True, null=True)
+    principal_email = models.EmailField(blank=True, null=True)
+    principal_phone = models.CharField(max_length=20, blank=True, null=True)
+    work_id_proof = models.FileField(upload_to='tpo_work_ids/', storage=get_raw_storage, null=True, blank=True)
+    college_letter_proof = models.FileField(upload_to='tpo_college_letters/', storage=get_raw_storage, null=True, blank=True)
+    is_verified = models.BooleanField(default=False, help_text="Approved by Super Admin")
+    password = models.CharField(max_length=255)
+    last_activity = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_name} ({self.college_name} - {self.unique_code})"
+
+    @property
+    def is_online(self):
+        if not self.last_activity:
+            return False
+        from django.utils import timezone
+        from datetime import timedelta
+        return (timezone.now() - self.last_activity) < timedelta(minutes=5)
+
+    @property
+    def campuses(self):
+        if not self.has_multiple_campuses or not self.campuses_list:
+            return ["Main Campus"]
+        c_list = [c.strip() for c in re.split(r'[,;\n]+', self.campuses_list) if c.strip()]
+        return c_list if c_list else ["Main Campus"]
+
+
+class StudentTPOConnection(models.Model):
+    """Student to College T&P Officer Connection Request & Verification Mapping"""
+    STATUS_CHOICES = (
+        ('Pending', 'Pending Approval'),
+        ('Approved', 'Approved / Connected'),
+        ('Rejected', 'Rejected'),
+    )
+    tpo = models.ForeignKey(TPOffice, on_delete=models.CASCADE, related_name='student_connections')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='tpo_connections')
+    roll_no = models.CharField(max_length=50, help_text="Roll No or Scholar No")
+    passout_batch = models.CharField(max_length=20, help_text="e.g. 2025, 2026, 2027")
+    branch = models.CharField(max_length=100, help_text="e.g. CSE, IT, Mechanical")
+    campus_name = models.CharField(max_length=150, default='Main Campus')
+    college_id_card = models.FileField(upload_to='student_college_ids/', storage=get_raw_storage, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    rejection_reason = models.TextField(blank=True, null=True)
+    applied_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('tpo', 'student')
+        ordering = ['-applied_at']
+
+    def __str__(self):
+        return f"{self.student.name} ({self.roll_no}) -> {self.tpo.college_name} [{self.status}]"
+
+
+class DirectMessage(models.Model):
+    """3-Way Direct Communication: TPO <-> Student, TPO <-> Company, Student <-> Company"""
+    SENDER_TYPES = (
+        ('tpo', 'T&P Officer'),
+        ('student', 'Student'),
+        ('company', 'Company'),
+        ('admin', 'Admin'),
+    )
+    sender_type = models.CharField(max_length=15, choices=SENDER_TYPES)
+    sender_id = models.IntegerField()
+    sender_name = models.CharField(max_length=150, blank=True, null=True)
+    
+    recipient_type = models.CharField(max_length=15, choices=SENDER_TYPES)
+    recipient_id = models.IntegerField()
+    recipient_name = models.CharField(max_length=150, blank=True, null=True)
+    
+    subject = models.CharField(max_length=250, default='Placement & Internship Inquiry')
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"[{self.sender_type} #{self.sender_id}] -> [{self.recipient_type} #{self.recipient_id}]: {self.subject}"
+
 

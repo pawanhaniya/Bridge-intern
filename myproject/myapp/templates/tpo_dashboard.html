@@ -1,0 +1,732 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Training & Placement Officer Control Center | Bridge Portal{% endblock %}
+
+{% block content %}
+<div style="max-width: 1280px; margin: 0 auto; padding: 20px 16px;">
+    
+    <!-- Top Welcome & College Unique Code Banner -->
+    <div class="glass-panel-solid tilt-card reveal-3d" style="padding: 28px 32px; border-radius: var(--radius-xl); margin-bottom: 28px; border-left: 6px solid #4f46e5;">
+        <div class="tilt-card-content" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <div style="width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 6px 20px rgba(79, 70, 229, 0.25);">
+                    🎓
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <h1 style="font-family: var(--font-display); font-size: 24px; font-weight: 800; color: #1e293b; margin: 0;">
+                            {{ tpo.user_name }}
+                        </h1>
+                        <span style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
+                            ✓ Verified T&amp;P Officer
+                        </span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 2px 0 0 0;">
+                        {{ tpo.designation }} &bull; <strong style="color: #334155;">{{ tpo.college_name }}</strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- College Unique Code Sharing Pill -->
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div style="background: #f1f5f9; border: 1px dashed #6366f1; border-radius: var(--radius-md); padding: 8px 16px; display: flex; align-items: center; gap: 10px;">
+                    <div>
+                        <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: #6366f1;">College TPO Unique Code</div>
+                        <div id="tpoUniqueCode" style="font-family: monospace; font-size: 16px; font-weight: 800; color: #1e293b;">{{ tpo.unique_code }}</div>
+                    </div>
+                    <button type="button" onclick="copyTpoCode('{{ tpo.unique_code }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 6px 12px; cursor: pointer;">
+                        📋 Copy Code
+                    </button>
+                </div>
+
+                <a href="{% url 'tpo_logout' %}" class="btn-material btn-secondary" style="font-size: 12px; padding: 10px 18px; color: #ef4444; border-color: #fca5a5;">
+                    Sign Out
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        <div style="margin-bottom: 24px;">
+            {% for message in messages %}
+                <div style="padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 10px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% elif message.tags == 'warning' %}background: #fef3c7; color: #92400e; border: 1px solid #fde68a;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- KPIs Row -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 32px;">
+        <div class="glass-panel tilt-card" style="padding: 20px 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Verified College Students</div>
+                <div style="font-family: var(--font-display); font-size: 32px; font-weight: 800; color: #4f46e5; margin: 4px 0;">
+                    {{ total_verified_students }}
+                </div>
+                <div style="font-size: 11px; color: #059669; font-weight: 600;">● Active in campus placement portal</div>
+            </div>
+        </div>
+
+        <div class="glass-panel tilt-card" style="padding: 20px 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Pending Verification Requests</div>
+                <div style="font-family: var(--font-display); font-size: 32px; font-weight: 800; color: {% if pending_count > 0 %}#f59e0b{% else %}#64748b{% endif %}; margin: 4px 0;">
+                    {{ pending_count }}
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted);">Awaiting your ID approval</div>
+            </div>
+        </div>
+
+        <div class="glass-panel tilt-card" style="padding: 20px 24px;">
+            <div class="tilt-card-content">
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Registered Campuses</div>
+                <div style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #0891b2; margin: 4px 0;">
+                    {{ campuses|length }} Campus{% if campuses|length > 1 %}es{% endif %}
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ campuses|join:", "|truncatechars:40 }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PENDING STUDENT REQUESTS SECTION -->
+    {% if pending_requests %}
+    <section class="glass-panel-solid tilt-card reveal-3d" style="padding: 28px; border-radius: var(--radius-xl); margin-bottom: 36px; border-top: 4px solid #f59e0b;">
+        <div class="tilt-card-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 14px;">
+                        ⚠️ Action Required
+                    </span>
+                    <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #1e293b; margin: 0;">
+                        Incoming Student Verification Requests ({{ pending_requests.count }})
+                    </h2>
+                </div>
+                <span style="font-size: 12px; color: var(--text-muted);">Verify college ID &amp; student enrollment before approving</span>
+            </div>
+
+            <div class="glass-table-wrap">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Roll / Scholar No</th>
+                            <th>Passout Batch</th>
+                            <th>Branch</th>
+                            <th>Campus</th>
+                            <th>College ID Proof</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for conn in pending_requests %}
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <img src="{{ conn.student.photo_url }}" alt="{{ conn.student.name }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
+                                    <div>
+                                        <div style="font-weight: 700; color: #1e293b;">{{ conn.student.name }}</div>
+                                        <div style="font-size: 11px; color: var(--text-muted);">{{ conn.student.email }} &bull; {{ conn.student.phone }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-weight: 700; color: #4f46e5;">{{ conn.roll_no }}</td>
+                            <td><span style="background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">{{ conn.passout_batch }} Passout</span></td>
+                            <td><span style="background: #f1f5f9; color: #334155; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 11px;">{{ conn.branch }}</span></td>
+                            <td>{{ conn.campus_name }}</td>
+                            <td>
+                                {% if conn.college_id_card %}
+                                    <a href="{{ conn.college_id_card.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 11px; padding: 4px 8px; text-decoration: none;">
+                                        🪪 View ID Proof
+                                    </a>
+                                {% else %}
+                                    <span style="font-size: 11px; color: var(--text-muted);">No ID attached</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 6px;">
+                                    <a href="{% url 'tpo_approve_student' conn.id %}" class="btn-material btn-accent" style="font-size: 11px; padding: 6px 12px; text-decoration: none; font-weight: 700;">
+                                        ✓ Approve
+                                    </a>
+                                    <button type="button" onclick="openRejectModal('{{ conn.id }}', '{{ conn.student.name }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 6px 10px; color: #ef4444; border-color: #fca5a5;">
+                                        ✕ Reject
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- HIERARCHICAL STUDENT DIRECTORY SECTION -->
+    <section class="glass-panel-solid tilt-card reveal-3d" style="padding: 28px; border-radius: var(--radius-xl); margin-bottom: 40px;">
+        <div class="tilt-card-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 800; color: #1e293b; margin: 0 0 4px 0;">
+                        Verified Student Directory
+                    </h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                        Hierarchical view sorted by <strong>Campus &rarr; Passout Batch &rarr; Branch &rarr; Alphabetical Order (A-Z)</strong>
+                    </p>
+                </div>
+
+                <!-- Search Input -->
+                <form method="GET" action="{% url 'tpo_dashboard' %}" style="display: flex; gap: 8px;">
+                    {% if selected_campus != 'All' %}<input type="hidden" name="campus" value="{{ selected_campus }}">{% endif %}
+                    {% if selected_batch != 'All' %}<input type="hidden" name="batch" value="{{ selected_batch }}">{% endif %}
+                    {% if selected_branch != 'All' %}<input type="hidden" name="branch" value="{{ selected_branch }}">{% endif %}
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by name, roll no, skill..." style="padding: 8px 14px; font-size: 13px; width: 240px;">
+                    <button type="submit" class="btn-material btn-primary" style="padding: 8px 14px; font-size: 12px;">Search</button>
+                </form>
+            </div>
+
+            <!-- Campus Filter Selector -->
+            {% if campuses|length > 1 %}
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">🏛️ Select Campus:</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="?campus=All&batch={{ selected_batch }}&branch={{ selected_branch }}&q={{ search_query }}" class="btn-material {% if selected_campus == 'All' %}btn-primary{% else %}btn-secondary{% endif %}" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">
+                        All Campuses
+                    </a>
+                    {% for campus in campuses %}
+                    <a href="?campus={{ campus }}&batch={{ selected_batch }}&branch={{ selected_branch }}&q={{ search_query }}" class="btn-material {% if selected_campus == campus %}btn-primary{% else %}btn-secondary{% endif %}" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">
+                        📍 {{ campus }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Passout Batch Selector (Pills) -->
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">🎓 Filter by Passout Batch:</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="?campus={{ selected_campus }}&batch=All&branch={{ selected_branch }}&q={{ search_query }}" class="btn-material {% if selected_batch == 'All' %}btn-accent{% else %}btn-secondary{% endif %}" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">
+                        All Batches
+                    </a>
+                    {% for b in batches %}
+                    <a href="?campus={{ selected_campus }}&batch={{ b }}&branch={{ selected_branch }}&q={{ search_query }}" class="btn-material {% if selected_batch == b %}btn-accent{% else %}btn-secondary{% endif %}" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">
+                        🎓 {{ b }} Passout
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Branch Selector -->
+            {% if branches %}
+            <div style="margin-bottom: 20px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">🏢 Filter by Branch / Department:</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <a href="?campus={{ selected_campus }}&batch={{ selected_batch }}&branch=All&q={{ search_query }}" class="batch-pill" style="cursor: pointer; background: {% if selected_branch == 'All' %}#4f46e5; color: white;{% else %}#f1f5f9; color: #475569;{% endif %} font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 700; text-decoration: none;">
+                        All Branches
+                    </a>
+                    {% for br in branches %}
+                    <a href="?campus={{ selected_campus }}&batch={{ selected_batch }}&branch={{ br }}&q={{ search_query }}" class="batch-pill" style="cursor: pointer; background: {% if selected_branch == br %}#4f46e5; color: white;{% else %}#f1f5f9; color: #475569;{% endif %} font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 700; text-decoration: none;">
+                        {{ br }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Filter Result Stats -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--text-muted);">
+                <div>Showing <strong>{{ filtered_students.count }}</strong> Verified Students (Sorted A-Z)</div>
+                {% if selected_campus != 'All' or selected_batch != 'All' or selected_branch != 'All' or search_query %}
+                <a href="{% url 'tpo_dashboard' %}" style="color: #ef4444; font-weight: 600; text-decoration: none;">✕ Clear all filters</a>
+                {% endif %}
+            </div>
+
+            <!-- Students List Table -->
+            {% if filtered_students %}
+            <div class="glass-table-wrap">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>Student (Alphabetical A-Z)</th>
+                            <th>Roll / Scholar No</th>
+                            <th>Batch</th>
+                            <th>Branch</th>
+                            <th>Campus</th>
+                            <th>Applied Internships &amp; Live Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for conn in filtered_students %}
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <img src="{{ conn.student.photo_url }}" alt="{{ conn.student.name }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0;">
+                                    <div>
+                                        <div style="font-weight: 800; color: #1e293b; font-size: 14px;">{{ conn.student.name }}</div>
+                                        <div style="font-size: 11px; color: var(--text-muted);">{{ conn.student.email }} &bull; {{ conn.student.phone }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="font-weight: 700; color: #4f46e5; font-family: monospace; font-size: 13px;">{{ conn.roll_no }}</td>
+                            <td><span style="background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">{{ conn.passout_batch }} Passout</span></td>
+                            <td><span style="background: #f1f5f9; color: #334155; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">{{ conn.branch }}</span></td>
+                            <td>{{ conn.campus_name }}</td>
+                            <td>
+                                <div style="font-size: 12px; margin-bottom: 4px;">
+                                    <strong>{{ conn.total_apps }}</strong> Applied | <span style="color: #059669; font-weight: 700;">{{ conn.selected_count }} Selected</span>
+                                </div>
+                                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                    {% for app in conn.apps|slice:":3" %}
+                                        <span style="background: {{ app.status_style.bg }}; color: {{ app.status_style.color }}; border: 1px solid {{ app.status_style.border }}; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;" title="{{ app.internship.title }} ({{ app.internship.display_company_name }})">
+                                            {{ app.internship.title|truncatechars:18 }}: {{ app.status }}
+                                        </span>
+                                    {% empty %}
+                                        <span style="font-size: 11px; color: var(--text-muted);">No applications yet</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 6px;">
+                                    <button type="button" onclick="openStudentProfileModal('{{ conn.id }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 6px 10px;">
+                                        👁️ View
+                                    </button>
+                                    <button type="button" onclick="openEditStudentModal('{{ conn.id }}', '{{ conn.student.name }}', '{{ conn.roll_no }}', '{{ conn.passout_batch }}', '{{ conn.branch }}', '{{ conn.campus_name }}', '{{ conn.student.skills }}')" class="btn-material btn-secondary" style="font-size: 11px; padding: 6px 10px; color: #4f46e5;">
+                                        ✏️ Edit
+                                    </button>
+                                    <button type="button" onclick="openDirectMessageModal('student', '{{ conn.student.id }}', '{{ conn.student.name }}')" class="btn-material btn-primary" style="font-size: 11px; padding: 6px 10px;">
+                                        💬 Msg
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- HIDDEN DATA FOR MODAL VIEWER -->
+                        <div id="student_data_{{ conn.id }}" style="display: none;"
+                            data-name="{{ conn.student.name }}"
+                            data-email="{{ conn.student.email }}"
+                            data-phone="{{ conn.student.phone }}"
+                            data-roll="{{ conn.roll_no }}"
+                            data-batch="{{ conn.passout_batch }}"
+                            data-branch="{{ conn.branch }}"
+                            data-campus="{{ conn.campus_name }}"
+                            data-skills="{{ conn.student.skills }}"
+                            data-photo="{{ conn.student.photo_url }}"
+                            data-resume="{% if conn.student.resume %}{{ conn.student.resume.url }}{% endif %}"
+                            data-idcard="{% if conn.college_id_card %}{{ conn.college_id_card.url }}{% endif %}"
+                        >
+                            <!-- List of all applications -->
+                            <div class="apps-list">
+                                {% for a in conn.apps %}
+                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <div style="font-weight: 700; color: #1e293b;">{{ a.internship.title }}</div>
+                                            <span style="background: {{ a.status_style.bg }}; color: {{ a.status_style.color }}; border: 1px solid {{ a.status_style.border }}; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
+                                                {{ a.status_style.icon }} {{ a.status }}
+                                            </span>
+                                        </div>
+                                        <div style="font-size: 12px; color: var(--text-muted);">
+                                            🏢 <strong>{{ a.internship.display_company_name }}</strong> &bull; 💰 ₹ {{ a.internship.stipend }}/mo &bull; ⏱ {{ a.internship.duration }}
+                                        </div>
+                                        {% if a.company_note %}
+                                            <div style="margin-top: 6px; font-size: 11px; background: #fff; padding: 6px 8px; border-radius: 4px; border-left: 3px solid #6366f1; color: #475569;">
+                                                💬 <strong>Company Note:</strong> {{ a.company_note }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px;">Student has not applied to any internships yet.</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 48px 16px; background: rgba(248, 250, 252, 0.5); border-radius: var(--radius-lg);">
+                <div style="font-size: 36px; margin-bottom: 12px;">👨‍🎓</div>
+                <h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">No Verified Students in this Filter</h3>
+                <p style="font-size: 13px; color: var(--text-muted); max-width: 400px; margin: 0 auto;">
+                    Share your Unique College Code <strong>{{ tpo.unique_code }}</strong> with your students so they can submit their enrollment verification.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- DIRECT MESSAGING & TARGETED BROADCAST COMMUNICATIONS HUB -->
+    <section class="glass-panel-solid tilt-card reveal-3d" style="padding: 28px; border-radius: var(--radius-xl); margin-bottom: 40px;">
+        <div class="tilt-card-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #1e293b; margin: 0 0 4px 0;">
+                        📢 Placement Communications &amp; Targeted Student Broadcast Hub
+                    </h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+                        Connect personally 1-on-1 with any student, or broadcast official placement notices to specific <strong>Batches, Branches, or All Students</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+                
+                <!-- BOX 1: TARGETED BROADCAST NOTICES TO STUDENTS -->
+                <div style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); border: 1.5px solid #c7d2fe; border-radius: var(--radius-lg); padding: 22px; box-shadow: 0 4px 16px rgba(79,70,229,0.06);">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
+                        <span style="font-size: 20px;">📢</span>
+                        <div>
+                            <div style="font-size: 14px; font-weight: 800; color: #3730a3; text-transform: uppercase; letter-spacing: 0.5px;">
+                                Broadcast Notice to Students
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted);">Send announcements to specific batches/branches or all students</div>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{% url 'tpo_broadcast_message' %}">
+                        {% csrf_token %}
+
+                        <!-- Targeting Filters -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                            <div class="form-group" style="margin: 0;">
+                                <label class="form-label" for="b_batch" style="font-size: 11px;">🎓 Target Batch *</label>
+                                <select id="b_batch" name="target_batch" class="form-control" style="font-size: 12px; padding: 6px 10px;">
+                                    <option value="All">All Batches (Everyone)</option>
+                                    {% for b in batches %}
+                                    <option value="{{ b }}">{{ b }} Passout Only</option>
+                                    {% endfor %}
+                                    <option value="2024">2024 Passout</option>
+                                    <option value="2025">2025 Passout</option>
+                                    <option value="2026">2026 Passout</option>
+                                    <option value="2027">2027 Passout</option>
+                                    <option value="2028">2028 Passout</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin: 0;">
+                                <label class="form-label" for="b_branch" style="font-size: 11px;">🏢 Target Branch *</label>
+                                <select id="b_branch" name="target_branch" class="form-control" style="font-size: 12px; padding: 6px 10px;">
+                                    <option value="All">All Branches (All Depts)</option>
+                                    {% for br in branches %}
+                                    <option value="{{ br }}">{{ br }} Only</option>
+                                    {% endfor %}
+                                    <option value="CSE">Computer Science (CSE)</option>
+                                    <option value="IT">Information Technology (IT)</option>
+                                    <option value="Mechanical">Mechanical Engineering</option>
+                                    <option value="Civil">Civil Engineering</option>
+                                    <option value="Electrical">Electrical Engineering</option>
+                                    <option value="AI/DS">AI &amp; Data Science</option>
+                                </select>
+                            </div>
+
+                            {% if campuses|length > 1 %}
+                            <div class="form-group" style="margin: 0;">
+                                <label class="form-label" for="b_campus" style="font-size: 11px;">🏛️ Campus</label>
+                                <select id="b_campus" name="target_campus" class="form-control" style="font-size: 12px; padding: 6px 10px;">
+                                    <option value="All">All Campuses</option>
+                                    {% for campus in campuses %}
+                                    <option value="{{ campus }}">{{ campus }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label class="form-label" for="b_subject" style="font-size: 12px;">Notice Title / Subject *</label>
+                            <input type="text" id="b_subject" name="subject" class="form-control" placeholder="e.g. Mandatory Placement Drive Registration by Friday" required>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 16px;">
+                            <label class="form-label" for="b_msg" style="font-size: 12px;">Notice Body / Instructions *</label>
+                            <textarea id="b_msg" name="message" class="form-control" rows="3" placeholder="Dear Students, this is an official announcement from the Training & Placement Cell..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-material btn-primary" style="width: 100%; padding: 11px; font-size: 13px; font-weight: 800; background: #4f46e5;">
+                            🚀 Send Targeted Notice Broadcast
+                        </button>
+                    </form>
+                </div>
+
+                <!-- BOX 2: 1-ON-1 DIRECT MESSAGING & RECENT INBOX -->
+                <div style="background: rgba(248, 250, 252, 0.7); border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 20px; display: flex; flex-direction: column;">
+                    <div style="font-size: 13px; font-weight: 800; text-transform: uppercase; color: #1e293b; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>💬 Direct Messages &amp; Inquiries</span>
+                        <span style="font-size: 11px; color: var(--text-muted);">{{ direct_messages.count }} Total</span>
+                    </div>
+
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px; max-height: 320px; overflow-y: auto; flex: 1;">
+                        {% for msg in direct_messages %}
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 10px; margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                                <div style="font-weight: 700; font-size: 12px; color: #1e293b;">
+                                    {% if msg.sender_type == 'tpo' %}
+                                        To: {{ msg.recipient_name }} <span style="font-size: 10px; color: #4f46e5;">({{ msg.recipient_type|upper }})</span>
+                                    {% else %}
+                                        From: {{ msg.sender_name }} <span style="font-size: 10px; color: #059669;">({{ msg.sender_type|upper }})</span>
+                                    {% endif %}
+                                </div>
+                                <span style="font-size: 10px; color: var(--text-muted);">{{ msg.created_at|date:"d M, H:i" }}</span>
+                            </div>
+                            <div style="font-size: 11px; font-weight: 700; color: #3730a3; margin-bottom: 2px;">{{ msg.subject }}</div>
+                            <p style="font-size: 11.5px; color: #475569; margin: 0; line-height: 1.35;">{{ msg.message }}</p>
+                        </div>
+                        {% empty %}
+                        <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 28px 0;">
+                            No messages in the communication log yet.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- MODAL 0: PERSONAL 1-ON-1 STUDENT / COMPANY MESSAGE MODAL -->
+<div id="directMsgModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 500px; width: 100%; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 22px;">✉️</span>
+                <h3 style="font-family: var(--font-display); font-size: 17px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Personal Direct Message
+                </h3>
+            </div>
+            <button type="button" onclick="closeDirectMessageModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'send_portal_message' %}">
+            {% csrf_token %}
+            <input type="hidden" name="recipient_type" id="d_recipient_type" value="student">
+            <input type="hidden" name="recipient_id" id="d_recipient_id" value="">
+            
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label" for="d_recipient_name">Recipient</label>
+                <input type="text" id="d_recipient_name" name="recipient_name" class="form-control" readonly style="background: #f1f5f9; font-weight: 700;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label" for="d_subject">Subject *</label>
+                <input type="text" id="d_subject" name="subject" class="form-control" value="Campus Placement Guidance &amp; Updates" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" for="d_message">Message Body *</label>
+                <textarea id="d_message" name="message" class="form-control" rows="4" placeholder="Type your personal message or interview preparation feedback here..." required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeDirectMessageModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-accent" style="font-weight: 700;">🚀 Send Message</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</div>
+
+<!-- MODAL 1: VIEW STUDENT FULL PROFILE & APPLIED INTERNSHIPS -->
+<div id="studentProfileModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img id="mStudentPhoto" src="" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1;">
+                <div>
+                    <h3 id="mStudentName" style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;"></h3>
+                    <div id="mStudentSubtitle" style="font-size: 12px; color: var(--text-muted);"></div>
+                </div>
+            </div>
+            <button type="button" onclick="closeStudentProfileModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px; margin-bottom: 20px; font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>🆔 <strong>Roll No:</strong> <span id="mStudentRoll" style="font-weight: 700; color: #4f46e5;"></span></div>
+            <div>🎓 <strong>Passout Batch:</strong> <span id="mStudentBatch" style="font-weight: 700;"></span></div>
+            <div>🏢 <strong>Branch:</strong> <span id="mStudentBranch" style="font-weight: 700;"></span></div>
+            <div>📍 <strong>Campus:</strong> <span id="mStudentCampus"></span></div>
+            <div>📧 <strong>Email:</strong> <span id="mStudentEmail"></span></div>
+            <div>📞 <strong>Phone:</strong> <span id="mStudentPhone"></span></div>
+            <div style="grid-column: 1 / -1;">💡 <strong>Skills:</strong> <span id="mStudentSkills" style="color: #059669; font-weight: 600;"></span></div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <a id="mStudentResumeBtn" href="" target="_blank" class="btn-material btn-secondary" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">📄 View Resume</a>
+            <a id="mStudentIdCardBtn" href="" target="_blank" class="btn-material btn-secondary" style="font-size: 12px; padding: 6px 14px; text-decoration: none;">🪪 View College ID Card</a>
+        </div>
+
+        <h4 style="font-size: 14px; font-weight: 800; color: #1e293b; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+            💼 Applied Internships &amp; Status Tracking
+        </h4>
+        <div id="mStudentAppsContainer"></div>
+
+        <div style="text-align: right; margin-top: 20px;">
+            <button type="button" onclick="closeStudentProfileModal()" class="btn-material btn-secondary">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: EDIT STUDENT ACADEMIC DATA -->
+<div id="editStudentModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 520px; width: 100%; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+            <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;">
+                ✏️ Edit Student Academic Record
+            </h3>
+            <button type="button" onclick="closeEditStudentModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+
+        <form id="editStudentForm" method="POST" action="">
+            {% csrf_token %}
+
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label" for="edit_student_name">Student Full Name</label>
+                <input type="text" id="edit_student_name" name="student_name" class="form-control" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="edit_roll_no">Roll / Scholar No *</label>
+                    <input type="text" id="edit_roll_no" name="roll_no" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="edit_passout_batch">Passout Batch *</label>
+                    <input type="text" id="edit_passout_batch" name="passout_batch" class="form-control" placeholder="e.g. 2026" required>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="edit_branch">Branch / Department *</label>
+                    <input type="text" id="edit_branch" name="branch" class="form-control" placeholder="e.g. CSE" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="edit_campus_name">Campus Name</label>
+                    <input type="text" id="edit_campus_name" name="campus_name" class="form-control" placeholder="e.g. Main Campus">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 18px;">
+                <label class="form-label" for="edit_skills">Skills</label>
+                <input type="text" id="edit_skills" name="skills" class="form-control">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeEditStudentModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-accent" style="font-weight: 700;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 3: REJECT REQUEST MODAL -->
+<div id="rejectStudentModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-lg); max-width: 440px; width: 100%; padding: 24px;">
+        <h3 style="font-size: 16px; font-weight: 800; color: #991b1b; margin-top: 0; margin-bottom: 10px;">Reject Verification Request</h3>
+        <p id="rejectStudentDesc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;"></p>
+        
+        <form id="rejectStudentForm" method="POST" action="">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" for="rejection_reason">Reason for Rejection</label>
+                <textarea id="rejection_reason" name="rejection_reason" class="form-control" rows="2" placeholder="e.g. Roll number not in college record or invalid ID proof."></textarea>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" onclick="closeRejectModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-secondary" style="color: #ef4444; border-color: #fca5a5; font-weight: 700;">Confirm Rejection</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function copyTpoCode(code) {
+    navigator.clipboard.writeText(code).then(() => {
+        alert('Copied Unique College TPO Code: ' + code);
+    });
+}
+
+function openStudentProfileModal(connId) {
+    const dataDiv = document.getElementById('student_data_' + connId);
+    if (!dataDiv) return;
+
+    document.getElementById('mStudentPhoto').src = dataDiv.dataset.photo;
+    document.getElementById('mStudentName').innerText = dataDiv.dataset.name;
+    document.getElementById('mStudentSubtitle').innerText = dataDiv.dataset.branch + ' &bull; ' + dataDiv.dataset.campus;
+    document.getElementById('mStudentRoll').innerText = dataDiv.dataset.roll;
+    document.getElementById('mStudentBatch').innerText = dataDiv.dataset.batch;
+    document.getElementById('mStudentBranch').innerText = dataDiv.dataset.branch;
+    document.getElementById('mStudentCampus').innerText = dataDiv.dataset.campus;
+    document.getElementById('mStudentEmail').innerText = dataDiv.dataset.email;
+    document.getElementById('mStudentPhone').innerText = dataDiv.dataset.phone;
+    document.getElementById('mStudentSkills').innerText = dataDiv.dataset.skills || 'None listed';
+
+    const resBtn = document.getElementById('mStudentResumeBtn');
+    if (dataDiv.dataset.resume) {
+        resBtn.href = dataDiv.dataset.resume;
+        resBtn.style.display = 'inline-block';
+    } else {
+        resBtn.style.display = 'none';
+    }
+
+    const idBtn = document.getElementById('mStudentIdCardBtn');
+    if (dataDiv.dataset.idcard) {
+        idBtn.href = dataDiv.dataset.idcard;
+        idBtn.style.display = 'inline-block';
+    } else {
+        idBtn.style.display = 'none';
+    }
+
+    const appsHtml = dataDiv.querySelector('.apps-list').innerHTML;
+    document.getElementById('mStudentAppsContainer').innerHTML = appsHtml;
+
+    document.getElementById('studentProfileModal').style.display = 'flex';
+}
+
+function closeStudentProfileModal() {
+    document.getElementById('studentProfileModal').style.display = 'none';
+}
+
+function openEditStudentModal(connId, name, roll, batch, branch, campus, skills) {
+    document.getElementById('editStudentForm').action = '/tpo_edit_student/' + connId + '/';
+    document.getElementById('edit_student_name').value = name;
+    document.getElementById('edit_roll_no').value = roll;
+    document.getElementById('edit_passout_batch').value = batch;
+    document.getElementById('edit_branch').value = branch;
+    document.getElementById('edit_campus_name').value = campus || 'Main Campus';
+    document.getElementById('edit_skills').value = skills;
+    document.getElementById('editStudentModal').style.display = 'flex';
+}
+
+function closeEditStudentModal() {
+    document.getElementById('editStudentModal').style.display = 'none';
+}
+
+function openRejectModal(connId, studentName) {
+    document.getElementById('rejectStudentForm').action = '/tpo_reject_student/' + connId + '/';
+    document.getElementById('rejectStudentDesc').innerText = 'Are you sure you want to reject the connection request from ' + studentName + '?';
+    document.getElementById('rejectStudentModal').style.display = 'flex';
+}
+
+function closeRejectModal() {
+    document.getElementById('rejectStudentModal').style.display = 'none';
+}
+
+function openDirectMessageModal(type, targetId, targetName) {
+    document.getElementById('d_recipient_type').value = type;
+    document.getElementById('d_recipient_id').value = targetId;
+    document.getElementById('d_recipient_name').value = targetName;
+    document.getElementById('d_message').value = '';
+    document.getElementById('directMsgModal').style.display = 'flex';
+}
+
+function closeDirectMessageModal() {
+    document.getElementById('directMsgModal').style.display = 'none';
+}
+</script>
+{% endblock %}

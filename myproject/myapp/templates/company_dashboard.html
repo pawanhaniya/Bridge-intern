@@ -348,13 +348,20 @@
                                                 <div class="status-msg" style="font-size: 11px; display: none; margin-top: 2px;"></div>
                                             </form>
 
-                                            <!-- Direct Messenger Action with Candidate -->
-                                            <button type="button" class="btn-material btn-secondary btn-pill open-chat-modal-btn" data-app-id="{{ app.id }}" style="font-size: 11.5px; padding: 7px 12px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; font-weight: 700; margin-top: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;">
-                                                <span>💬</span> Chat with {{ app.student.name }}
-                                                <span class="chat-badge-{{ app.id }}" style="{% if app.unread_chat_count_for_company > 0 %}display: inline-block;{% else %}display: none;{% endif %} background: #ef4444; color: #ffffff; border-radius: 9999px; padding: 1px 7px; font-size: 10px; font-weight: 800;">
-                                                    {{ app.unread_chat_count_for_company }}
-                                                </span>
-                                            </button>
+                                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
+                                                <!-- Direct Messenger Action with Candidate -->
+                                                <button type="button" class="btn-material btn-secondary btn-pill open-chat-modal-btn" data-app-id="{{ app.id }}" style="font-size: 11px; padding: 7px 8px; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;">
+                                                    <span>💬</span> Chat Candidate
+                                                    <span class="chat-badge-{{ app.id }}" style="{% if app.unread_chat_count_for_company > 0 %}display: inline-block;{% else %}display: none;{% endif %} background: #ef4444; color: #ffffff; border-radius: 9999px; padding: 1px 6px; font-size: 9px; font-weight: 800;">
+                                                        {{ app.unread_chat_count_for_company }}
+                                                    </span>
+                                                </button>
+
+                                                <!-- Connect with College TPO -->
+                                                <button type="button" onclick="openTpoContactModal('{{ app.student.college }}', '{{ app.student.name }}')" class="btn-material btn-secondary btn-pill" style="font-size: 11px; padding: 7px 8px; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;">
+                                                    <span>🏛️</span> College TPO
+                                                </button>
+                                            </div>
                                         </div>
                                         {% endfor %}
                                     </div>
@@ -458,5 +465,59 @@
             }
         });
     });
+});
+
+function openTpoContactModal(collegeName, candidateName) {
+    document.getElementById('tpoMsgCollege').innerText = collegeName;
+    document.getElementById('tpoMsgCandidate').innerText = candidateName;
+    document.getElementById('tpoMsgSubject').value = 'Campus Placement & Pool Drive Inquiry for ' + collegeName;
+    document.getElementById('companyTpoModal').style.display = 'flex';
+}
+
+function closeTpoContactModal() {
+    document.getElementById('companyTpoModal').style.display = 'none';
+}
 </script>
+
+<!-- Connect with College TPO Modal for Companies -->
+<div id="companyTpoModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 520px; width: 100%; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">🏛️</span>
+                <h3 style="font-family: var(--font-display); font-size: 17px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Connect with College Placement Cell
+                </h3>
+            </div>
+            <button type="button" onclick="closeTpoContactModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 12px; margin-bottom: 16px; font-size: 13px;">
+            <div>🏛️ <strong>Target College:</strong> <span id="tpoMsgCollege" style="font-weight: 700; color: #1d4ed8;"></span></div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Regarding candidate: <strong id="tpoMsgCandidate"></strong> &bull; Campus drives &amp; pool recruitment</div>
+        </div>
+
+        <form method="POST" action="{% url 'send_portal_message' %}">
+            {% csrf_token %}
+            <input type="hidden" name="recipient_type" value="tpo">
+            <input type="hidden" name="recipient_id" value="1">
+            <input type="hidden" name="recipient_name" id="tpoRecipientName" value="College Placement Officer">
+
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label" for="tpoMsgSubject">Subject *</label>
+                <input type="text" id="tpoMsgSubject" name="subject" class="form-control" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" for="tpoMsgBody">Message to T&amp;P Officer *</label>
+                <textarea id="tpoMsgBody" name="message" class="form-control" rows="4" placeholder="Hello Placement Officer, we are reviewing candidates from your institution and would like to coordinate on interview schedules / campus drives..." required></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeTpoContactModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-accent" style="font-weight: 700;">🚀 Send Message to T&amp;P Officer</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

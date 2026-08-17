@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.http import JsonResponse
-from .models import Student, Company, Internship, Application, SkillNote, ChatMessage, parse_skills_tokens, match_skill_resource
+from .models import Student, Company, Internship, Application, SkillNote, ChatMessage, TPOffice, StudentTPOConnection, DirectMessage, parse_skills_tokens, match_skill_resource
 
 from django.core.mail import send_mail
 from django.conf import settings
@@ -493,7 +493,9 @@ ADMIN_PASSWORD = 'pawanlovesuman@03'
 # Helpers & Seeders
 # --------------------------------------------------------------------------
 def seed_default_skill_notes_if_empty():
-    """Populate default Skill Notes & YouTube Video Library"""
+    """Populate default Skill Notes & YouTube Video Library if empty"""
+    if SkillNote.objects.exists():
+        return
     default_notes = [
         {'skill_name': 'Python', 'notes_url': 'https://www.w3schools.com/python/', 'video_url': 'https://www.youtube.com/watch?v=_uQrJ0TkZlc', 'domain': 'Tech'},
         {'skill_name': 'React', 'notes_url': 'https://react.dev/learn', 'video_url': 'https://www.youtube.com/watch?v=bMknfKXIFA8', 'domain': 'Tech'},
@@ -857,19 +859,77 @@ def admin_portal(request):
     missing_skill_resources = list(missing_skills_map.values())
     missing_skills_count = len(missing_skill_resources)
 
+    # TPO & Company Verification Queues
+    tpo_list = TPOffice.objects.all().order_by('-created_at')
+    pending_tpo_count = tpo_list.filter(is_verified=False).count()
+    approved_tpo_count = tpo_list.filter(is_verified=True).count()
+
+    pending_companies = companies.filter(is_verified=False)
+    pending_companies_count = pending_companies.count()
+    approved_companies_count = companies.filter(is_verified=True).count()
+
     context = {
         'internships': internships,
         'skill_notes': skill_notes,
         'companies': companies,
+        'tpo_list': tpo_list,
         'total_internships': total_internships,
         'pending_count': pending_count,
         'approved_count': approved_count,
         'students_count': students_count,
         'companies_count': companies_count,
+        'pending_tpo_count': pending_tpo_count,
+        'approved_tpo_count': approved_tpo_count,
+        'pending_companies_count': pending_companies_count,
+        'approved_companies_count': approved_companies_count,
         'missing_skill_resources': missing_skill_resources,
         'missing_skills_count': missing_skills_count,
     }
     return render(request, 'admin_portal.html', context)
+
+
+def admin_approve_tpo(request, tpo_id):
+    if not request.session.get('is_admin'):
+        return redirect('admin_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    tpo.is_verified = True
+    tpo.save()
+    messages.success(request, f'T&P Officer account for "{tpo.user_name}" ({tpo.college_name}) has been verified and approved!')
+    return redirect('admin_portal')
+
+
+def admin_reject_tpo(request, tpo_id):
+    if not request.session.get('is_admin'):
+        return redirect('admin_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    tpo.is_verified = False
+    tpo.save()
+    messages.warning(request, f'T&P Officer account for "{tpo.user_name}" ({tpo.college_name}) has been rejected/suspended.')
+    return redirect('admin_portal')
+
+
+def admin_approve_company(request, company_id):
+    if not request.session.get('is_admin'):
+        return redirect('admin_login')
+
+    company = get_object_or_404(Company, id=company_id)
+    company.is_verified = True
+    company.save()
+    messages.success(request, f'Company "{company.name}" verified successfully! They can now post internships directly without moderation delay.')
+    return redirect('admin_portal')
+
+
+def admin_reject_company(request, company_id):
+    if not request.session.get('is_admin'):
+        return redirect('admin_login')
+
+    company = get_object_or_404(Company, id=company_id)
+    company.is_verified = False
+    company.save()
+    messages.warning(request, f'Company "{company.name}" verification has been revoked.')
+    return redirect('admin_portal')
 
 
 def admin_post_internship(request):
@@ -1215,9 +1275,11 @@ def student_deshboard(request):
         if note.skill_name.lower() not in used_skills_str
     ]
     
-    # Fallback to full library if needed
-    if not remaining_skills:
-        remaining_skills = list(all_skill_notes)
+    # TPO Connection Status & Messages
+    tpo_connection = student.tpo_connections.select_related('tpo').first()
+    direct_messages = DirectMessage.objects.filter(
+        Q(recipient_type='student', recipient_id=student.id) | Q(sender_type='student', sender_id=student.id)
+    ).order_by('-created_at')[:30]
 
     context = {
         'student': student,
@@ -1228,6 +1290,8 @@ def student_deshboard(request):
         'unread_notifications': unread_notifications,
         'remaining_skills': remaining_skills,
         'all_skill_notes': all_skill_notes,
+        'tpo_connection': tpo_connection,
+        'direct_messages': direct_messages,
     }
     return render(request, 'student_deshboard.html', context)
 
@@ -1526,6 +1590,8 @@ def company_register(request):
 
         logo = request.FILES.get('logo')
         registration_doc = request.FILES.get('registration_doc')
+        recruiter_work_id = request.FILES.get('recruiter_work_id')
+        authorization_letter = request.FILES.get('authorization_letter')
 
         if not name or not email or not password or not phone:
             messages.error(request, 'Please complete all required fields.')
@@ -1557,6 +1623,9 @@ def company_register(request):
             industry=industry,
             logo=logo,
             registration_doc=registration_doc,
+            recruiter_work_id=recruiter_work_id,
+            authorization_letter=authorization_letter,
+            is_verified=False,
             password=make_password(password)
         )
 
@@ -1565,7 +1634,7 @@ def company_register(request):
             request.session.pop(key, None)
 
         request.session['company_id'] = company.id
-        messages.success(request, f'Welcome {company.name}! Your organization is registered.')
+        messages.success(request, f'Welcome {company.name}! Your organization is registered. Once verified by Super Admin, you can post internships with instant publication.')
         return redirect('company_dashboard')
 
     return render(request, 'company_register.html')
@@ -1600,16 +1669,14 @@ def company_logout(request):
 def company_dashboard(request):
     company_id = request.session.get('company_id')
     if not company_id:
-        messages.warning(request, 'Please sign in to access the Company Portal.')
+        messages.warning(request, 'Please sign in to access your Company Dashboard.')
         return redirect('company_login')
 
-    company = Company.objects.filter(id=company_id).first()
-    if not company:
-        request.session.flush()
-        return redirect('company_login')
+    company = get_object_or_404(Company, id=company_id)
+    company.last_activity = timezone.now()
+    company.save(update_fields=['last_activity'])
 
-    # Get internships posted by this company
-    internships = company.internships.all().prefetch_related('applications__student').order_by('-created_at')
+    internships = Internship.objects.filter(company=company).order_by('-created_at')
 
     # Compute applicant stats
     total_applicants = Application.objects.filter(internship__company=company).count()
@@ -1655,7 +1722,10 @@ def post_internship(request):
         if not video_url:
             video_url = get_auto_video_url(skills, domain)
 
-        # Saved with is_approved=False and status='Pending'
+        # If Company is verified by Admin, publish automatically! Else pending review.
+        is_approved = bool(company.is_verified)
+        status = 'Approved' if is_approved else 'Pending'
+
         internship = Internship.objects.create(
             company=company,
             title=title,
@@ -1671,11 +1741,443 @@ def post_internship(request):
             apply_link=apply_link,
             start_date=start_date,
             end_date=end_date,
-            is_approved=False,
-            status='Pending'
+            is_approved=is_approved,
+            status=status
         )
 
-        messages.success(request, f'Internship "{title}" submitted! It is currently under Admin Review and will be published to the Student Dashboard upon approval.')
+        if is_approved:
+            messages.success(request, f'Internship "{title}" published directly! Since your company is verified by Admin, it is now live on the Student Dashboard.')
+        else:
+            messages.success(request, f'Internship "{title}" submitted! It is currently under Admin Review and will be published upon approval.')
         return redirect('company_dashboard')
 
     return render(request, 'post_internship.html', {'company': company})
+
+
+# --------------------------------------------------------------------------
+# Training & Placement (T&P) Officer & College Placement Portal
+# --------------------------------------------------------------------------
+def generate_unique_tpo_code(college_name):
+    """Generates an enterprise unique identifier code for the college TPO cell"""
+    clean_words = re.findall(r'[A-Za-z0-9]+', (college_name or '').upper())
+    initials = "".join([w[0] for w in clean_words if len(w) > 2])[:4]
+    if not initials or len(initials) < 2:
+        initials = (clean_words[0][:4] if clean_words else "COL").upper()
+
+    for _ in range(30):
+        code = f"TPO-{initials}-{random.randint(1000, 9999)}"
+        if not TPOffice.objects.filter(unique_code=code).exists():
+            return code
+    return f"TPO-{random.randint(10000, 99999)}"
+
+
+def tpo_register(request):
+    if request.session.get('tpo_id'):
+        return redirect('tpo_dashboard')
+
+    if request.method == 'POST':
+        user_name = request.POST.get('user_name', '').strip()
+        email = request.POST.get('email', '').strip().lower()
+        phone = request.POST.get('phone', '').strip()
+        college_name = request.POST.get('college_name', '').strip()
+        designation = request.POST.get('designation', 'Head - Training & Placement').strip()
+        
+        has_multiple_campuses = (request.POST.get('has_multiple_campuses') in ('on', '1', 'true'))
+        campuses_list = request.POST.get('campuses_list', '').strip()
+
+        principal_name = request.POST.get('principal_name', '').strip()
+        principal_email = request.POST.get('principal_email', '').strip().lower()
+        principal_phone = request.POST.get('principal_phone', '').strip()
+
+        work_id_proof = request.FILES.get('work_id_proof')
+        college_letter_proof = request.FILES.get('college_letter_proof')
+        password = request.POST.get('password', '').strip()
+
+        if not user_name or not email or not college_name or not password or not phone:
+            messages.error(request, 'Please complete all required fields.')
+            return render(request, 'tpo_register.html')
+
+        if TPOffice.objects.filter(email=email).exists():
+            messages.error(request, 'An account with this email is already registered as a T&P Officer. Please log in.')
+            return redirect('tpo_login')
+
+        unique_code = generate_unique_tpo_code(college_name)
+
+        tpo = TPOffice.objects.create(
+            user_name=user_name,
+            email=email,
+            phone=phone,
+            college_name=college_name,
+            designation=designation,
+            unique_code=unique_code,
+            has_multiple_campuses=has_multiple_campuses,
+            campuses_list=campuses_list,
+            principal_name=principal_name,
+            principal_email=principal_email,
+            principal_phone=principal_phone,
+            work_id_proof=work_id_proof,
+            college_letter_proof=college_letter_proof,
+            is_verified=False,
+            password=make_password(password)
+        )
+
+        messages.success(request, f'Registration submitted successfully! Your Unique College TPO Code is "{unique_code}". Your account is currently pending Super Admin verification.')
+        return redirect('tpo_login')
+
+    return render(request, 'tpo_register.html')
+
+
+def tpo_login(request):
+    if request.session.get('tpo_id'):
+        return redirect('tpo_dashboard')
+
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        password = request.POST.get('password', '').strip()
+
+        tpo = TPOffice.objects.filter(email__iexact=email).first()
+        if tpo and (check_password(password, tpo.password) or password == tpo.password):
+            if not tpo.is_verified:
+                messages.warning(request, f'Account Pending Verification: Your T&P Officer registration for "{tpo.college_name}" is currently under review by Super Admin. You will gain dashboard access once approved.')
+                return render(request, 'tpo_login.html')
+
+            request.session['tpo_id'] = tpo.id
+            messages.success(request, f'Welcome back, {tpo.user_name} ({tpo.college_name})!')
+            return redirect('tpo_dashboard')
+        else:
+            messages.error(request, 'Invalid email or password.')
+
+    return render(request, 'tpo_login.html')
+
+
+def tpo_logout(request):
+    if 'tpo_id' in request.session:
+        del request.session['tpo_id']
+    messages.info(request, 'You have signed out from the T&P Officer Portal.')
+    return redirect('tpo_login')
+
+
+def tpo_dashboard(request):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        messages.warning(request, 'Please sign in to access your T&P Officer Dashboard.')
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    if not tpo.is_verified:
+        messages.warning(request, 'Your T&P Officer account is awaiting Super Admin verification.')
+        return redirect('tpo_login')
+
+    tpo.last_activity = timezone.now()
+    tpo.save(update_fields=['last_activity'])
+
+    # 1. Incoming Connection Requests
+    pending_requests = StudentTPOConnection.objects.filter(
+        tpo=tpo, status='Pending'
+    ).select_related('student').order_by('-applied_at')
+
+    # 2. Approved Students QuerySet
+    approved_connections_qs = StudentTPOConnection.objects.filter(
+        tpo=tpo, status='Approved'
+    ).select_related('student')
+
+    # Metadata for filtering
+    campuses = tpo.campuses
+    batches = sorted(list(set([c.passout_batch for c in approved_connections_qs if c.passout_batch])), reverse=True)
+    if not batches:
+        batches = ['2028', '2027', '2026', '2025', '2024']
+    branches = sorted(list(set([c.branch for c in approved_connections_qs if c.branch])))
+
+    # Read Filters from URL query params
+    selected_campus = request.GET.get('campus', 'All').strip()
+    selected_batch = request.GET.get('batch', 'All').strip()
+    selected_branch = request.GET.get('branch', 'All').strip()
+    search_query = request.GET.get('q', '').strip()
+
+    filtered_qs = approved_connections_qs
+
+    if selected_campus and selected_campus != 'All':
+        filtered_qs = filtered_qs.filter(campus_name__iexact=selected_campus)
+    if selected_batch and selected_batch != 'All':
+        filtered_qs = filtered_qs.filter(passout_batch=selected_batch)
+    if selected_branch and selected_branch != 'All':
+        filtered_qs = filtered_qs.filter(branch__iexact=selected_branch)
+    if search_query:
+        filtered_qs = filtered_qs.filter(
+            Q(student__name__icontains=search_query) |
+            Q(roll_no__icontains=search_query) |
+            Q(student__email__icontains=search_query) |
+            Q(student__skills__icontains=search_query)
+        )
+
+    # CRITICAL: Sorted Alphabetically (A-Z) by Student Name
+    filtered_students = filtered_qs.order_by('student__name')
+
+    # Attach live application stats to each student
+    for conn in filtered_students:
+        conn.apps = Application.objects.filter(student=conn.student).select_related('internship', 'internship__company').order_by('-applied_at')
+        conn.total_apps = conn.apps.count()
+        conn.selected_count = conn.apps.filter(status__icontains='select').count()
+
+    # Direct messages list
+    direct_messages = DirectMessage.objects.filter(
+        Q(recipient_type='tpo', recipient_id=tpo.id) | Q(sender_type='tpo', sender_id=tpo.id)
+    ).order_by('-created_at')[:40]
+
+    context = {
+        'tpo': tpo,
+        'pending_requests': pending_requests,
+        'pending_count': pending_requests.count(),
+        'total_verified_students': approved_connections_qs.count(),
+        'filtered_students': filtered_students,
+        'campuses': campuses,
+        'batches': batches,
+        'branches': branches,
+        'selected_campus': selected_campus,
+        'selected_batch': selected_batch,
+        'selected_branch': selected_branch,
+        'search_query': search_query,
+        'direct_messages': direct_messages,
+    }
+    return render(request, 'tpo_dashboard.html', context)
+
+
+def tpo_approve_student(request, connection_id):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    conn = get_object_or_404(StudentTPOConnection, id=connection_id, tpo=tpo)
+    conn.status = 'Approved'
+    conn.verified_at = timezone.now()
+    conn.save()
+
+    messages.success(request, f'Student "{conn.student.name}" (Roll No: {conn.roll_no}) has been verified and added to your college directory!')
+    return redirect('tpo_dashboard')
+
+
+def tpo_reject_student(request, connection_id):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    conn = get_object_or_404(StudentTPOConnection, id=connection_id, tpo=tpo)
+    reason = request.POST.get('rejection_reason', 'College ID / Details could not be verified.').strip()
+    conn.status = 'Rejected'
+    conn.rejection_reason = reason
+    conn.save()
+
+    messages.warning(request, f'Connection request for "{conn.student.name}" was rejected.')
+    return redirect('tpo_dashboard')
+
+
+def tpo_edit_student(request, connection_id):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    conn = get_object_or_404(StudentTPOConnection, id=connection_id, tpo=tpo)
+
+    if request.method == 'POST':
+        conn.roll_no = request.POST.get('roll_no', conn.roll_no).strip()
+        conn.passout_batch = request.POST.get('passout_batch', conn.passout_batch).strip()
+        conn.branch = request.POST.get('branch', conn.branch).strip()
+        conn.campus_name = request.POST.get('campus_name', conn.campus_name).strip()
+        conn.save()
+
+        # Update student record as well
+        student = conn.student
+        student.name = request.POST.get('student_name', student.name).strip()
+        student.branch = conn.branch
+        student.skills = request.POST.get('skills', student.skills).strip()
+        student.save()
+
+        messages.success(request, f'Academic details for {student.name} updated successfully!')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_broadcast_message(request):
+    """Broadcast announcements / placement notices to All Students, Year-specific, Branch-specific, or Campus-specific"""
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        target_campus = request.POST.get('target_campus', 'All').strip()
+        target_batch = request.POST.get('target_batch', 'All').strip()
+        target_branch = request.POST.get('target_branch', 'All').strip()
+        subject = request.POST.get('subject', 'Placement Cell Notice').strip()
+        message_body = request.POST.get('message', '').strip()
+
+        if not message_body:
+            messages.error(request, 'Notice message body cannot be empty.')
+            return redirect('tpo_dashboard')
+
+        # Filter approved connections for this TPO
+        qs = StudentTPOConnection.objects.filter(tpo=tpo, status='Approved').select_related('student')
+
+        if target_campus and target_campus != 'All':
+            qs = qs.filter(campus_name__iexact=target_campus)
+
+        if target_batch and target_batch != 'All':
+            qs = qs.filter(passout_batch__iexact=target_batch)
+
+        if target_branch and target_branch != 'All':
+            qs = qs.filter(branch__iexact=target_branch)
+
+        connections = list(qs)
+        if not connections:
+            messages.warning(request, f'No verified students found matching the selected filter criteria (Batch: {target_batch}, Branch: {target_branch}, Campus: {target_campus}).')
+            return redirect('tpo_dashboard')
+
+        # Determine readable audience label
+        audience_parts = []
+        if target_campus != 'All':
+            audience_parts.append(target_campus)
+        if target_batch != 'All':
+            audience_parts.append(f"{target_batch} Batch")
+        if target_branch != 'All':
+            audience_parts.append(target_branch)
+        
+        target_label = " • ".join(audience_parts) if audience_parts else "All College Students"
+
+        messages_to_create = [
+            DirectMessage(
+                sender_type='tpo',
+                sender_id=tpo.id,
+                sender_name=f"{tpo.user_name} ({tpo.college_name})",
+                recipient_type='student',
+                recipient_id=conn.student.id,
+                recipient_name=conn.student.name,
+                subject=f"📢 [{target_label}] {subject}",
+                message=message_body
+            )
+            for conn in connections
+        ]
+        DirectMessage.objects.bulk_create(messages_to_create)
+
+        messages.success(request, f'📢 Broadcast notice successfully sent to {len(messages_to_create)} verified students ({target_label})!')
+        return redirect('tpo_dashboard')
+
+    return redirect('tpo_dashboard')
+
+
+def student_connect_tpo(request):
+    student_id = request.session.get('student_id')
+    if not student_id:
+        return redirect('student_login')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    if request.method == 'POST':
+        unique_code = request.POST.get('unique_code', '').strip().upper()
+        roll_no = request.POST.get('roll_no', '').strip()
+        passout_batch = request.POST.get('passout_batch', '').strip()
+        branch = request.POST.get('branch', student.branch).strip()
+        campus_name = request.POST.get('campus_name', 'Main Campus').strip()
+        college_id_card = request.FILES.get('college_id_card')
+
+        if not unique_code or not roll_no or not passout_batch:
+            messages.error(request, 'Please provide the College TPO Unique Code, Roll/Scholar Number, and Passout Batch.')
+            return redirect('student_deshboard')
+
+        tpo = TPOffice.objects.filter(unique_code__iexact=unique_code, is_verified=True).first()
+        if not tpo:
+            messages.error(request, f'No verified College T&P Officer found with Unique Code "{unique_code}". Please verify the code with your college placement cell.')
+            return redirect('student_deshboard')
+
+        conn, created = StudentTPOConnection.objects.update_or_create(
+            tpo=tpo,
+            student=student,
+            defaults={
+                'roll_no': roll_no,
+                'passout_batch': passout_batch,
+                'branch': branch,
+                'campus_name': campus_name,
+                'college_id_card': college_id_card if college_id_card else getattr(student.tpo_connections.filter(tpo=tpo).first(), 'college_id_card', None),
+                'status': 'Pending',
+                'rejection_reason': None
+            }
+        )
+
+        student.college = tpo.college_name
+        student.branch = branch
+        student.save()
+
+        messages.success(request, f'Connection request sent to {tpo.user_name} ({tpo.college_name})! Your profile is pending TPO verification.')
+        return redirect('student_deshboard')
+
+    return redirect('student_deshboard')
+
+
+def send_portal_message(request):
+    """3-Way Direct Messaging across TPO, Student, Company, Admin"""
+    sender_type = None
+    sender_id = None
+    sender_name = None
+
+    if request.session.get('tpo_id'):
+        tpo = TPOffice.objects.filter(id=request.session['tpo_id']).first()
+        if tpo:
+            sender_type = 'tpo'
+            sender_id = tpo.id
+            sender_name = f"{tpo.user_name} ({tpo.college_name})"
+    elif request.session.get('student_id'):
+        student = Student.objects.filter(id=request.session['student_id']).first()
+        if student:
+            sender_type = 'student'
+            sender_id = student.id
+            sender_name = student.name
+    elif request.session.get('company_id'):
+        company = Company.objects.filter(id=request.session['company_id']).first()
+        if company:
+            sender_type = 'company'
+            sender_id = company.id
+            sender_name = company.name
+    elif request.session.get('is_admin'):
+        sender_type = 'admin'
+        sender_id = 1
+        sender_name = "Super Admin"
+
+    if not sender_type:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax'):
+            return JsonResponse({'status': 'error', 'message': 'Authentication required.'}, status=401)
+        messages.error(request, 'Please sign in to send messages.')
+        return redirect('student_login')
+
+    if request.method == 'POST':
+        recipient_type = request.POST.get('recipient_type', '').strip().lower()
+        recipient_id = int(request.POST.get('recipient_id') or 0)
+        recipient_name = request.POST.get('recipient_name', '').strip()
+        subject = request.POST.get('subject', 'Placement & Internship Discussion').strip()
+        message_body = request.POST.get('message', '').strip()
+
+        if not recipient_type or not recipient_id or not message_body:
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax'):
+                return JsonResponse({'status': 'error', 'message': 'Missing recipient or message text.'}, status=400)
+            messages.error(request, 'Please complete recipient and message details.')
+            return redirect(request.META.get('HTTP_REFERER', '/'))
+
+        msg = DirectMessage.objects.create(
+            sender_type=sender_type,
+            sender_id=sender_id,
+            sender_name=sender_name,
+            recipient_type=recipient_type,
+            recipient_id=recipient_id,
+            recipient_name=recipient_name,
+            subject=subject,
+            message=message_body
+        )
+
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax'):
+            return JsonResponse({'status': 'success', 'message': 'Message dispatched successfully!'})
+
+        messages.success(request, 'Message sent successfully!')
+
+    return redirect(request.META.get('HTTP_REFERER', '/'))

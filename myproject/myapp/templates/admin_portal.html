@@ -94,39 +94,242 @@
     {% endif %}
 
     <!-- Admin KPI Cards -->
-    <div class="admin-grid reveal-3d reveal-delay-1" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
-        <div class="glass-panel" style="padding: 20px;">
-            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Pending Approvals</div>
-            <div style="font-size: 30px; font-weight: 800; color: #d97706; margin: 4px 0;">{{ pending_count }} Roles</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Requires review before student launch</div>
+    <div class="admin-grid reveal-3d reveal-delay-1" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px;">
+        <div class="glass-panel" style="padding: 18px;">
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Internship Approvals</div>
+            <div style="font-size: 26px; font-weight: 800; color: #d97706; margin: 4px 0;">{{ pending_count }} Pending</div>
+            <div style="font-size: 11px; color: #059669; font-weight: 600;">{{ approved_count }} Live on Dashboard</div>
         </div>
 
-        <div class="glass-panel" style="padding: 20px;">
-            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Live Approved Roles</div>
-            <div style="font-size: 30px; font-weight: 800; color: #059669; margin: 4px 0;">{{ approved_count }} Live</div>
-            <div style="font-size: 11px; color: #059669; font-weight: 600;">Visible on Student Dashboard</div>
+        <div class="glass-panel" style="padding: 18px; border-left: 4px solid #4f46e5;">
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">College T&amp;P Officers</div>
+            <div style="font-size: 26px; font-weight: 800; color: #4f46e5; margin: 4px 0;">{{ pending_tpo_count }} Pending</div>
+            <div style="font-size: 11px; color: #059669; font-weight: 600;">{{ approved_tpo_count }} Verified Colleges</div>
         </div>
 
-        <div class="glass-panel" style="padding: 20px;">
-            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Registered Students</div>
-            <div style="font-size: 30px; font-weight: 800; color: #4f46e5; margin: 4px 0;">{{ students_count }}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Active candidates with profiles</div>
+        <div class="glass-panel" style="padding: 18px; border-left: 4px solid #0284c7;">
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Company Verifications</div>
+            <div style="font-size: 26px; font-weight: 800; color: #0284c7; margin: 4px 0;">{{ pending_companies_count }} Pending</div>
+            <div style="font-size: 11px; color: #059669; font-weight: 600;">{{ approved_companies_count }} Verified Employers</div>
         </div>
 
-        <div class="glass-panel" style="padding: 20px;">
-            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Partner Companies</div>
-            <div style="font-size: 30px; font-weight: 800; color: #0284c7; margin: 4px 0;">{{ companies_count }}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Registered employers</div>
+        <div class="glass-panel" style="padding: 18px;">
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Registered Students</div>
+            <div style="font-size: 26px; font-weight: 800; color: #1e293b; margin: 4px 0;">{{ students_count }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Active candidate profiles</div>
         </div>
 
-        <div class="glass-panel" style="padding: 20px; {% if missing_skills_count > 0 %}border-left: 4px solid #ef4444;{% endif %}">
-            <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Skills Missing Resources</div>
-            <div style="font-size: 30px; font-weight: 800; {% if missing_skills_count > 0 %}color: #ef4444;{% else %}color: #059669;{% endif %} margin: 4px 0;">{{ missing_skills_count }} Skills</div>
-            <div style="font-size: 11px; color: var(--text-muted);">{% if missing_skills_count > 0 %}Requires Notes / Video Upload{% else %}All skills mapped!{% endif %}</div>
+        <div class="glass-panel" style="padding: 18px; {% if missing_skills_count > 0 %}border-left: 4px solid #ef4444;{% endif %}">
+            <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Missing Skills Notes</div>
+            <div style="font-size: 26px; font-weight: 800; {% if missing_skills_count > 0 %}color: #ef4444;{% else %}color: #059669;{% endif %} margin: 4px 0;">{{ missing_skills_count }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">{% if missing_skills_count > 0 %}Requires Notes / Video{% else %}100% mapped{% endif %}</div>
         </div>
     </div>
 
-    <!-- SECTION 1: Company Postings Approval Table -->
+    <!-- SECTION 1: College T&P Officers Verification Queue -->
+    <section class="glass-panel reveal-3d" style="padding: 28px; margin-bottom: 36px; border-top: 4px solid #4f46e5;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 22px;">🏛️</span>
+                    <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin: 0;">
+                        College Training &amp; Placement Officers Verification Queue
+                    </h2>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 2px 0 0 0;">
+                    Verify TPO credentials, VC / Principal authentication details, and institutional proof documents.
+                </p>
+            </div>
+            <span class="badge badge-tech">{{ tpo_list.count }} Total Colleges</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Officer &amp; College Name</th>
+                        <th>Unique Code</th>
+                        <th>Principal / VC Details</th>
+                        <th>Campuses</th>
+                        <th>Proof Documents</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tpo_item in tpo_list %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 800; color: #0f172a; font-size: 14px;">{{ tpo_item.user_name }}</div>
+                            <div style="font-size: 12px; color: #4f46e5; font-weight: 700;">{{ tpo_item.college_name }}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">{{ tpo_item.designation }} &bull; {{ tpo_item.email }} &bull; {{ tpo_item.phone }}</div>
+                        </td>
+                        <td>
+                            <span style="background: #f1f5f9; color: #334155; font-family: monospace; font-weight: 800; font-size: 12px; padding: 3px 8px; border-radius: 4px; border: 1px dashed #6366f1;">
+                                {{ tpo_item.unique_code }}
+                            </span>
+                        </td>
+                        <td style="font-size: 12px;">
+                            <div style="font-weight: 700; color: #1e293b;">{{ tpo_item.principal_name|default:"Not Provided" }}</div>
+                            <div style="color: var(--text-muted); font-size: 11px;">{{ tpo_item.principal_email }} &bull; {{ tpo_item.principal_phone }}</div>
+                        </td>
+                        <td style="font-size: 12px;">
+                            {% if tpo_item.has_multiple_campuses %}
+                                <span style="background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px;">Multi-Campus</span>
+                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ tpo_item.campuses|join:", "|truncatechars:35 }}</div>
+                            {% else %}
+                                <span style="color: var(--text-muted); font-size: 11px;">Single / Main Campus</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                {% if tpo_item.work_id_proof %}
+                                    <a href="{{ tpo_item.work_id_proof.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 10px; padding: 2px 6px; text-decoration: none;">
+                                        🪪 TPO Work ID
+                                    </a>
+                                {% endif %}
+                                {% if tpo_item.college_letter_proof %}
+                                    <a href="{{ tpo_item.college_letter_proof.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 10px; padding: 2px 6px; text-decoration: none;">
+                                        📜 Authorization Letter
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if tpo_item.is_verified %}
+                                <span class="badge badge-approved">✓ Verified</span>
+                            {% else %}
+                                <span class="badge badge-pending">⏳ Pending Verification</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                {% if not tpo_item.is_verified %}
+                                    <a href="{% url 'admin_approve_tpo' tpo_item.id %}" class="btn-material btn-accent btn-pill" style="padding: 4px 10px; font-size: 11px; text-decoration: none; font-weight: 700;">
+                                        ✅ Approve
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'admin_reject_tpo' tpo_item.id %}" class="btn-material btn-secondary btn-pill" style="padding: 4px 10px; font-size: 11px; color: #ef4444; border-color: #fca5a5; text-decoration: none;">
+                                        Suspend
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 28px; color: var(--text-muted);">
+                            No T&amp;P Officers registered yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- SECTION 2: Company Authorization Verification Queue -->
+    <section class="glass-panel reveal-3d" style="padding: 28px; margin-bottom: 36px; border-top: 4px solid #0284c7;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 22px;">🏢</span>
+                    <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #0f172a; margin: 0;">
+                        Company Employer Authorization &amp; Verification Queue
+                    </h2>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 2px 0 0 0;">
+                    Review recruiter work proof &amp; official company authorization letters. Verified companies post internships instantly!
+                </p>
+            </div>
+            <span class="badge badge-design">{{ companies.count }} Total Companies</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Company Name</th>
+                        <th>Industry &amp; Website</th>
+                        <th>Corporate Contact</th>
+                        <th>Proof &amp; Adhikar Letters</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comp in companies %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <img src="{{ comp.logo_url }}" alt="{{ comp.name }}" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover;">
+                                <div>
+                                    <div style="font-weight: 800; color: #0f172a; font-size: 14px;">{{ comp.name }}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">{{ comp.industry }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size: 12px;">
+                            <div>{{ comp.industry }}</div>
+                            {% if comp.website %}<a href="{{ comp.website }}" target="_blank" style="color: #0284c7; font-size: 11px;">{{ comp.website|truncatechars:25 }}</a>{% endif %}
+                        </td>
+                        <td style="font-size: 12px;">
+                            <div>{{ comp.email }}</div>
+                            <div style="color: var(--text-muted); font-size: 11px;">{{ comp.phone }}</div>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                {% if comp.recruiter_work_id %}
+                                    <a href="{{ comp.recruiter_work_id.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 10px; padding: 2px 6px; text-decoration: none;">
+                                        🪪 Recruiter Work ID
+                                    </a>
+                                {% endif %}
+                                {% if comp.authorization_letter %}
+                                    <a href="{{ comp.authorization_letter.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 10px; padding: 2px 6px; text-decoration: none;">
+                                        📜 Adhikar / Authority Letter
+                                    </a>
+                                {% endif %}
+                                {% if comp.registration_doc %}
+                                    <a href="{{ comp.registration_doc.url }}" target="_blank" class="btn-material btn-secondary" style="font-size: 10px; padding: 2px 6px; text-decoration: none;">
+                                        📑 CIN / Reg Doc
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if comp.is_verified %}
+                                <span class="badge badge-approved">✓ Verified (Direct Posting)</span>
+                            {% else %}
+                                <span class="badge badge-pending">⏳ Pending Review</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                {% if not comp.is_verified %}
+                                    <a href="{% url 'admin_approve_company' comp.id %}" class="btn-material btn-accent btn-pill" style="padding: 4px 10px; font-size: 11px; text-decoration: none; font-weight: 700;">
+                                        ✅ Approve
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'admin_reject_company' comp.id %}" class="btn-material btn-secondary btn-pill" style="padding: 4px 10px; font-size: 11px; color: #ef4444; border-color: #fca5a5; text-decoration: none;">
+                                        Revoke
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 28px; color: var(--text-muted);">
+                            No companies registered yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- SECTION 3: Company Postings Approval Table -->
     <section class="glass-panel reveal-3d reveal-delay-2" style="padding: 28px; margin-bottom: 36px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
             <div>

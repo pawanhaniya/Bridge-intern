@@ -1,0 +1,384 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Training & Placement Officer Registration | Bridge Portal{% endblock %}
+
+{% block content %}
+<div class="perspective-container" style="display: flex; justify-content: center; align-items: center; padding: 24px 0;">
+    <div class="glass-panel-solid tilt-card reveal-3d" style="width: 100%; max-width: 720px; padding: 44px 36px; border-radius: var(--radius-xl); border-top: 4px solid #4f46e5;">
+        <div class="tilt-card-content">
+            <div style="text-align: center; margin-bottom: 32px;">
+                <div style="width: 60px; height: 60px; margin: 0 auto 16px auto; border-radius: 18px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.3);">
+                    🎓
+                </div>
+                <h1 style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #1e293b; margin-bottom: 6px;">Register as Training &amp; Placement Officer</h1>
+                <p style="font-size: 14px; color: var(--text-muted); max-width: 540px; margin: 0 auto;">
+                    Connect your college students with top companies, organize campus drives, and manage student verification &amp; internship applications.
+                </p>
+            </div>
+
+            {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div style="padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 8px; {% if message.tags == 'error' %}background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af;{% elif message.tags == 'warning' %}background: #fef3c7; color: #92400e; border: 1px solid #fde68a;{% else %}background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'tpo_register' %}" enctype="multipart/form-data" id="tpoRegisterForm">
+                {% csrf_token %}
+
+                <!-- Section 1: TPO Officer & College Info (With Email & Mobile OTP Verification) -->
+                <div style="margin-bottom: 26px;">
+                    <h3 style="font-size: 14px; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">
+                        1. T&amp;P Officer Information &amp; OTP Verification
+                    </h3>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="user_name">Officer Full Name *</label>
+                            <input type="text" id="user_name" name="user_name" class="form-control" placeholder="e.g. Dr. Rajesh Sharma" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="designation">Designation / Role *</label>
+                            <input type="text" id="designation" name="designation" class="form-control" value="Head - Training &amp; Placement Cell" placeholder="e.g. TPO Officer, Placement Director" required>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        
+                        <!-- TPO Email with Mandatory OTP -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="email" style="margin: 0;">Official College Email *</label>
+                                <span id="tpoEmailVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px; border: 1px solid #a7f3d0;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="email" id="email" name="email" class="form-control" placeholder="tpo@college.edu.in" required>
+                                <button type="button" id="sendTpoEmailOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Email OTP Verification Box -->
+                            <div id="tpoEmailOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit verification code sent to your email:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="tpoEmailOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyTpoEmailOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="tpoEmailOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- TPO Phone / Mobile with Mandatory OTP -->
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <label class="form-label" for="phone" style="margin: 0;">Official Mobile / Contact No *</label>
+                                <span id="tpoPhoneVerifiedBadge" style="display: none; font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px; border: 1px solid #a7f3d0;">✓ Verified</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="tel" id="phone" name="phone" class="form-control" placeholder="9876543210" required>
+                                <button type="button" id="sendTpoPhoneOtpBtn" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px; flex-shrink: 0;">
+                                    Send OTP
+                                </button>
+                            </div>
+
+                            <!-- Phone OTP Verification Box -->
+                            <div id="tpoPhoneOtpBox" style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); padding: 12px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                                    Enter 6-digit SMS code:
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <input type="text" id="tpoPhoneOtpInput" class="form-control" placeholder="123456" maxlength="6" style="letter-spacing: 2px; font-weight: 700; text-align: center; max-width: 140px;">
+                                    <button type="button" id="verifyTpoPhoneOtpBtn" class="btn-material btn-accent" style="font-size: 12px; padding: 8px 14px;">
+                                        Verify OTP
+                                    </button>
+                                </div>
+                                <div id="tpoPhoneOtpMsg" style="font-size: 11px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label" for="college_name">College / University Name *</label>
+                        <input type="text" id="college_name" name="college_name" class="form-control" placeholder="e.g. Jabalpur Engineering College (JEC)" required>
+                    </div>
+
+                    <!-- Campus Options -->
+                    <div style="background: rgba(248, 250, 252, 0.8); border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                            <input type="checkbox" id="has_multiple_campuses" name="has_multiple_campuses" onchange="toggleCampusesInput(this.checked)" style="width: 18px; height: 18px; cursor: pointer; accent-color: #4f46e5;">
+                            <label for="has_multiple_campuses" style="font-size: 13px; font-weight: 700; color: #1e293b; cursor: pointer; margin: 0;">
+                                Does your College/University have multiple campuses?
+                            </label>
+                        </div>
+                        <div id="campuses_input_wrap" style="display: none; margin-top: 10px;">
+                            <label class="form-label" for="campuses_list">Campus Names (Comma-separated)</label>
+                            <input type="text" id="campuses_list" name="campuses_list" class="form-control" placeholder="e.g. Main Campus, North Campus, City Campus">
+                            <small style="font-size: 11px; color: var(--text-muted);">Students will select their campus during verification request.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Principal / Vice Chancellor (VC) Verification Info (No OTP Required) -->
+                <div style="margin-bottom: 26px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <h3 style="font-size: 14px; font-weight: 700; color: #0891b2; text-transform: uppercase; letter-spacing: 0.5px; margin: 0;">
+                            2. Principal / Vice Chancellor (VC) Details
+                        </h3>
+                        <span style="font-size: 11px; color: #059669; font-weight: 600; background: #ecfdf5; padding: 2px 8px; border-radius: 4px;">
+                            ℹ️ No OTP required for VC/Principal
+                        </span>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">Institutional authentication record verified directly by Super Admin</p>
+
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label" for="principal_name">Principal / Vice Chancellor Full Name *</label>
+                        <input type="text" id="principal_name" name="principal_name" class="form-control" placeholder="e.g. Prof. Arvind Verma" required>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="principal_email">Principal / VC Email Address *</label>
+                            <input type="email" id="principal_email" name="principal_email" class="form-control" placeholder="principal@college.edu.in" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="principal_phone">Principal / VC Contact Number *</label>
+                            <input type="tel" id="principal_phone" name="principal_phone" class="form-control" placeholder="e.g. 9826012345" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Verification Documents & Password -->
+                <div style="margin-bottom: 26px;">
+                    <h3 style="font-size: 14px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">3. Proof Documents &amp; Security</h3>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label class="form-label" for="work_id_proof">🪪 TPO Work ID Card Proof *</label>
+                            <input type="file" id="work_id_proof" name="work_id_proof" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                            <small style="font-size: 11px; color: var(--text-muted);">Upload scanned copy of your official TPO ID Card.</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="college_letter_proof">📜 College Authorization / Proof Letter *</label>
+                            <input type="file" id="college_letter_proof" name="college_letter_proof" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                            <small style="font-size: 11px; color: var(--text-muted);">Official appointment / authorization letter from College/VC.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label" for="password">Create Secret Password *</label>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="At least 6 characters" minlength="6" required>
+                    </div>
+                </div>
+
+                <button type="submit" id="tpoSubmitBtn" class="btn-material btn-accent" style="width: 100%; padding: 15px; font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">
+                    🚀 Submit T&amp;P Officer Registration
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 24px; font-size: 13px; color: var(--text-muted);">
+                Already registered? <a href="{% url 'tpo_login' %}" style="color: #4f46e5; font-weight: 700; text-decoration: none;">Sign in as T&amp;P Officer &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleCampusesInput(checked) {
+    const wrap = document.getElementById('campuses_input_wrap');
+    if (checked) {
+        wrap.style.display = 'block';
+    } else {
+        wrap.style.display = 'none';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const form = document.getElementById('tpoRegisterForm');
+    
+    let isEmailVerified = false;
+    let isPhoneVerified = false;
+
+    function handleTpoOtpFlow(type, inputId, sendBtnId, boxId, otpInputId, verifyBtnId, badgeId, msgId) {
+        const inputEl = document.getElementById(inputId);
+        const sendBtn = document.getElementById(sendBtnId);
+        const box = document.getElementById(boxId);
+        const otpInput = document.getElementById(otpInputId);
+        const verifyBtn = document.getElementById(verifyBtnId);
+        const badge = document.getElementById(badgeId);
+        const msgEl = document.getElementById(msgId);
+
+        // Invalidate verification if input changed
+        inputEl.addEventListener('input', () => {
+            if (type === 'email') isEmailVerified = false;
+            if (type === 'phone') isPhoneVerified = false;
+            badge.style.display = 'none';
+            sendBtn.style.display = 'inline-block';
+            sendBtn.textContent = 'Send OTP';
+            inputEl.readOnly = false;
+            inputEl.style.background = '';
+            inputEl.style.borderColor = '';
+        });
+
+        sendBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            if (!targetVal) {
+                alert(`Please enter official ${type} first!`);
+                inputEl.focus();
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "send_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    box.style.display = 'block';
+                    sendBtn.textContent = 'Resend OTP';
+                    sendBtn.disabled = false;
+                    msgEl.style.color = '#059669';
+
+                    if (type === 'phone' && data.otp) {
+                        msgEl.innerHTML = `✓ SMS sent to <strong>${targetVal}</strong><br><span style="display:inline-block; margin-top:6px; background:#dcfce7; color:#15803d; padding:4px 10px; border-radius:6px; font-weight:700; font-size:12px; border:1px solid #bbf7d0;">📱 Mobile OTP: ${data.otp}</span>`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Mobile OTP 📱', `Verification Code: ${data.otp}`);
+                        }
+                    } else {
+                        msgEl.innerHTML = `✓ Verification OTP sent to <strong>${targetVal}</strong>! Please check your Email Inbox (and Spam folder).`;
+                        if (window.showGlassToast) {
+                            window.showGlassToast('Email Sent ✉️', `Verification code sent to ${targetVal}. Please check your Inbox.`);
+                        }
+                    }
+                } else {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Send OTP';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Error sending OTP.';
+                }
+            } catch (err) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send OTP';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Server connection error.';
+            }
+        });
+
+        verifyBtn.addEventListener('click', async () => {
+            const targetVal = inputEl.value.trim();
+            const otpCode = otpInput.value.trim();
+
+            if (!otpCode || otpCode.length < 4) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Please enter the 6-digit OTP code.';
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            const formData = new FormData();
+            formData.append('target', targetVal);
+            formData.append('otp_type', type);
+            formData.append('otp_code', otpCode);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            try {
+                const resp = await fetch('{% url "verify_otp" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+
+                if (data.status === 'success') {
+                    if (type === 'email') isEmailVerified = true;
+                    if (type === 'phone') isPhoneVerified = true;
+
+                    badge.style.display = 'inline-block';
+                    box.style.display = 'none';
+                    sendBtn.style.display = 'none';
+                    inputEl.readOnly = true;
+                    inputEl.style.background = '#f0fdf4';
+                    inputEl.style.borderColor = '#86efac';
+                    msgEl.style.color = '#059669';
+                    msgEl.textContent = `✓ ${type.toUpperCase()} verified successfully!`;
+
+                    if (window.showGlassToast) {
+                        window.showGlassToast('Verified ✓', `${type.toUpperCase()} verified successfully!`);
+                    }
+                } else {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Invalid OTP code. Please try again.';
+                }
+            } catch (err) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Verification error.';
+            } finally {
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify OTP';
+            }
+        });
+    }
+
+    // Initialize OTP Flows for TPO Email and Mobile Phone
+    handleTpoOtpFlow(
+        'email',
+        'email',
+        'sendTpoEmailOtpBtn',
+        'tpoEmailOtpBox',
+        'tpoEmailOtpInput',
+        'verifyTpoEmailOtpBtn',
+        'tpoEmailVerifiedBadge',
+        'tpoEmailOtpMsg'
+    );
+
+    handleTpoOtpFlow(
+        'phone',
+        'phone',
+        'sendTpoPhoneOtpBtn',
+        'tpoPhoneOtpBox',
+        'tpoPhoneOtpInput',
+        'verifyTpoPhoneOtpBtn',
+        'tpoPhoneVerifiedBadge',
+        'tpoPhoneOtpMsg'
+    );
+
+    // Form Submission Validation Guard
+    form.addEventListener('submit', (e) => {
+        if (!isEmailVerified) {
+            e.preventDefault();
+            alert('⚠️ Official College Email verification is compulsory! Please click "Send OTP" next to your email and verify your code.');
+            document.getElementById('email').focus();
+            return false;
+        }
+
+        if (!isPhoneVerified) {
+            e.preventDefault();
+            alert('⚠️ Mobile Number verification is compulsory! Please click "Send OTP" next to your contact number and verify your code.');
+            document.getElementById('phone').focus();
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

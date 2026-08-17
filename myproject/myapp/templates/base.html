@@ -49,6 +49,12 @@
                     <li><a href="{% url 'company_login' %}" class="nav-link {% if 'company' in request.path %}active{% endif %}">For Companies</a></li>
                 {% endif %}
 
+                {% if request.session.tpo_id %}
+                    <li><a href="{% url 'tpo_dashboard' %}" class="nav-link {% if 'tpo' in request.path %}active{% endif %}">🎓 T&amp;P Officer</a></li>
+                {% else %}
+                    <li><a href="{% url 'tpo_login' %}" class="nav-link {% if 'tpo' in request.path %}active{% endif %}">🎓 For Colleges (TPO)</a></li>
+                {% endif %}
+
                 {% if request.session.is_admin %}
                     <li><a href="{% url 'admin_portal' %}" class="nav-link {% if 'admin' in request.path %}active{% endif %}">🛡️ Admin Portal</a></li>
                 {% endif %}
@@ -60,6 +66,9 @@
                 {% if request.session.is_admin %}
                     <a href="{% url 'admin_portal' %}" class="btn-material btn-primary btn-pill" style="background: #312e81;">🛡️ Admin Portal</a>
                     <a href="{% url 'admin_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>
+                {% elif request.session.tpo_id %}
+                    <a href="{% url 'tpo_dashboard' %}" class="btn-material btn-primary btn-pill" style="background: #4f46e5;">🎓 T&amp;P Portal</a>
+                    <a href="{% url 'tpo_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>
                 {% elif request.session.student_id %}
                     <a href="{% url 'student_deshboard' %}" class="btn-material btn-primary btn-pill">🎓 Student Portal</a>
                     <a href="{% url 'student_logout' %}" class="btn-material btn-secondary btn-pill" style="color: var(--danger);">Logout</a>

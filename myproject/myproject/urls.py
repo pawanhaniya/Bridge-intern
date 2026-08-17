@@ -44,10 +44,26 @@ urlpatterns = [
     path('verify_reset_otp', views.verify_reset_otp, name='verify_reset_otp'),
     path('reset_password_submit', views.reset_password_submit, name='reset_password_submit'),
 
+    # Training & Placement (T&P) Officer / College Portal Routes
+    path('tpo_login', views.tpo_login, name='tpo_login'),
+    path('tpo_register', views.tpo_register, name='tpo_register'),
+    path('tpo_dashboard', views.tpo_dashboard, name='tpo_dashboard'),
+    path('tpo_logout', views.tpo_logout, name='tpo_logout'),
+    path('tpo_approve_student/<int:connection_id>/', views.tpo_approve_student, name='tpo_approve_student'),
+    path('tpo_reject_student/<int:connection_id>/', views.tpo_reject_student, name='tpo_reject_student'),
+    path('tpo_edit_student/<int:connection_id>/', views.tpo_edit_student, name='tpo_edit_student'),
+    path('tpo_broadcast_message', views.tpo_broadcast_message, name='tpo_broadcast_message'),
+    path('student_connect_tpo', views.student_connect_tpo, name='student_connect_tpo'),
+    path('send_portal_message', views.send_portal_message, name='send_portal_message'),
+
     # Admin Portal Routes (Fixed Credentials: ps8824039149@gmail.com / pawanlovesuman@03)
     path('admin_login', views.admin_login, name='admin_login'),
     path('admin_logout', views.admin_logout, name='admin_logout'),
     path('admin_portal', views.admin_portal, name='admin_portal'),
+    path('admin_approve_tpo/<int:tpo_id>/', views.admin_approve_tpo, name='admin_approve_tpo'),
+    path('admin_reject_tpo/<int:tpo_id>/', views.admin_reject_tpo, name='admin_reject_tpo'),
+    path('admin_approve_company/<int:company_id>/', views.admin_approve_company, name='admin_approve_company'),
+    path('admin_reject_company/<int:company_id>/', views.admin_reject_company, name='admin_reject_company'),
     path('admin_post_internship', views.admin_post_internship, name='admin_post_internship'),
     path('admin_approve_internship/<int:internship_id>/', views.admin_approve_internship, name='admin_approve_internship'),
     path('admin_reject_internship/<int:internship_id>/', views.admin_reject_internship, name='admin_reject_internship'),
