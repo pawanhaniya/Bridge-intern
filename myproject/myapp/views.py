@@ -1884,7 +1884,7 @@ def tpo_dashboard(request):
     # Metadata for filtering
     campuses = tpo.campuses
     batches = tpo.batches
-    branches = sorted(list(set([c.branch for c in approved_connections_qs if c.branch])))
+    branches = tpo.branches
 
     # Read Filters from URL query params
     selected_campus = request.GET.get('campus', 'All').strip()
@@ -2038,6 +2038,49 @@ def tpo_delete_batch(request, batch_name):
         tpo.custom_batches = ", ".join(current_batches)
         tpo.save(update_fields=['custom_batches'])
         messages.success(request, f'Batch "{batch_name}" removed from custom list.')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_add_branch(request):
+    """Add a new branch/department to the TPO dashboard"""
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        new_branch = request.POST.get('new_branch', '').strip()
+        if not new_branch:
+            messages.error(request, 'Please enter a valid Branch / Department Name.')
+            return redirect('tpo_dashboard')
+
+        current_branches = [b.strip() for b in re.split(r'[,;\n]+', tpo.custom_branches or '') if b.strip()]
+        if new_branch in current_branches:
+            messages.info(request, f'Branch "{new_branch}" already exists in your College Placement portal.')
+        else:
+            current_branches.append(new_branch)
+            tpo.custom_branches = ", ".join(current_branches)
+            tpo.save(update_fields=['custom_branches'])
+            messages.success(request, f'🎉 Branch / Department "{new_branch}" added successfully to your College Placement Directory!')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_delete_branch(request, branch_name):
+    """Remove a custom branch from the TPO dashboard"""
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    current_branches = [b.strip() for b in re.split(r'[,;\n]+', tpo.custom_branches or '') if b.strip()]
+    if branch_name in current_branches:
+        current_branches.remove(branch_name)
+        tpo.custom_branches = ", ".join(current_branches)
+        tpo.save(update_fields=['custom_branches'])
+        messages.success(request, f'Branch "{branch_name}" removed from custom list.')
 
     return redirect('tpo_dashboard')
 

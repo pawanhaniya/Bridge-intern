@@ -333,6 +333,7 @@ class TPOffice(models.Model):
     work_id_proof = models.FileField(upload_to='tpo_work_ids/', storage=get_raw_storage, null=True, blank=True)
     college_letter_proof = models.FileField(upload_to='tpo_college_letters/', storage=get_raw_storage, null=True, blank=True)
     custom_batches = models.TextField(blank=True, null=True, default='2024, 2025, 2026, 2027, 2028', help_text="Comma-separated custom passout batches")
+    custom_branches = models.TextField(blank=True, null=True, default='CSE, IT, Mechanical, Civil, Electrical, ECE, AI/DS', help_text="Comma-separated custom branches")
     is_verified = models.BooleanField(default=False, help_text="Approved by Super Admin")
     password = models.CharField(max_length=255)
     last_activity = models.DateTimeField(null=True, blank=True)
@@ -366,6 +367,17 @@ class TPOffice(models.Model):
         student_batches = set(self.student_connections.filter(status='Approved').values_list('passout_batch', flat=True))
         default_set.update([b.strip() for b in student_batches if b and b.strip()])
         return sorted(list(default_set), key=lambda x: (not x.isdigit(), int(x) if x.isdigit() else x))
+
+    @property
+    def branches(self):
+        default_set = {'CSE', 'IT', 'Mechanical', 'Civil', 'Electrical', 'ECE', 'AI/DS'}
+        if self.custom_branches:
+            custom_list = [b.strip() for b in re.split(r'[,;\n]+', self.custom_branches) if b.strip()]
+            default_set.update(custom_list)
+        # Include branches from connected students
+        student_branches = set(self.student_connections.filter(status='Approved').values_list('branch', flat=True))
+        default_set.update([b.strip() for b in student_branches if b and b.strip()])
+        return sorted(list(default_set))
 
 
 class StudentTPOConnection(models.Model):
