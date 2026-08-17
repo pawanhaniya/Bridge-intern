@@ -24,10 +24,19 @@ class Student(models.Model):
     id_proof = models.FileField(upload_to='id_proofs/', storage=get_raw_storage, null=True, blank=True)
     portfolio = models.FileField(upload_to='portfolios/', storage=get_raw_storage, null=True, blank=True)
     password = models.CharField(max_length=255)
+    last_activity = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.name} ({self.email})"
+
+    @property
+    def is_online(self):
+        if not self.last_activity:
+            return False
+        from django.utils import timezone
+        from datetime import timedelta
+        return (timezone.now() - self.last_activity) < timedelta(minutes=5)
 
     @property
     def photo_url(self):
@@ -57,10 +66,19 @@ class Company(models.Model):
     logo = models.ImageField(upload_to='company_logos/', null=True, blank=True)
     registration_doc = models.FileField(upload_to='company_docs/', storage=get_raw_storage, null=True, blank=True)
     password = models.CharField(max_length=255)
+    last_activity = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.name} ({self.industry})"
+
+    @property
+    def is_online(self):
+        if not self.last_activity:
+            return False
+        from django.utils import timezone
+        from datetime import timedelta
+        return (timezone.now() - self.last_activity) < timedelta(minutes=5)
 
     @property
     def logo_url(self):
@@ -267,3 +285,31 @@ class Application(models.Model):
             return {'bg': '#fee2e2', 'color': '#b91c1c', 'border': '#fca5a5', 'icon': '❌', 'label': 'Rejected'}
         else:
             return {'bg': '#f1f5f9', 'color': '#475569', 'border': '#cbd5e1', 'icon': '📝', 'label': 'Applied'}
+
+    @property
+    def unread_chat_count_for_student(self):
+        return self.chat_messages.filter(sender_type='company', is_read=False).count()
+
+    @property
+    def unread_chat_count_for_company(self):
+        return self.chat_messages.filter(sender_type='student', is_read=False).count()
+
+
+class ChatMessage(models.Model):
+    SENDER_CHOICES = (
+        ('student', 'Student'),
+        ('company', 'Company'),
+    )
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='chat_messages')
+    sender_type = models.CharField(max_length=10, choices=SENDER_CHOICES)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"[{self.sender_type.upper()}] App #{self.application_id}: {self.message[:30]}"
+

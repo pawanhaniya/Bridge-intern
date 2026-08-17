@@ -347,6 +347,14 @@
                                                 </div>
                                                 <div class="status-msg" style="font-size: 11px; display: none; margin-top: 2px;"></div>
                                             </form>
+
+                                            <!-- Direct Messenger Action with Candidate -->
+                                            <button type="button" class="btn-material btn-secondary btn-pill open-chat-modal-btn" data-app-id="{{ app.id }}" style="font-size: 11.5px; padding: 7px 12px; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; font-weight: 700; margin-top: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;">
+                                                <span>💬</span> Chat with {{ app.student.name }}
+                                                <span class="chat-badge-{{ app.id }}" style="{% if app.unread_chat_count_for_company > 0 %}display: inline-block;{% else %}display: none;{% endif %} background: #ef4444; color: #ffffff; border-radius: 9999px; padding: 1px 7px; font-size: 10px; font-weight: 800;">
+                                                    {{ app.unread_chat_count_for_company }}
+                                                </span>
+                                            </button>
                                         </div>
                                         {% endfor %}
                                     </div>
@@ -368,6 +376,9 @@
         </div>
     </section>
 </div>
+
+<!-- Reusable Messenger Modal Component -->
+{% include 'includes/chat_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}

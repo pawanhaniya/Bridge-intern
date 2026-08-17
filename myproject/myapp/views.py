@@ -1276,6 +1276,177 @@ def update_applicant_status(request, application_id):
     return redirect('company_dashboard')
 
 
+# --------------------------------------------------------------------------
+# Real-Time Application-Bound Chat & Messenger Endpoints
+# --------------------------------------------------------------------------
+def get_application_messages(request, application_id):
+    """
+    Fetches real-time conversation messages for a specific application.
+    Security: Strictly allows ONLY the student who applied or the company who posted the internship.
+    """
+    student_id = request.session.get('student_id')
+    company_id = request.session.get('company_id')
+
+    if not student_id and not company_id:
+        return JsonResponse({'status': 'error', 'message': 'Authentication required.'}, status=401)
+
+    application = get_object_or_404(
+        Application.objects.select_related('student', 'internship', 'internship__company'),
+        id=application_id
+    )
+
+    current_role = None
+    other_party = {}
+
+    if student_id:
+        if application.student_id != student_id:
+            return JsonResponse({'status': 'error', 'message': 'Unauthorized access.'}, status=403)
+        current_role = 'student'
+        Student.objects.filter(id=student_id).update(last_activity=timezone.now())
+        # Mark company messages as read
+        ChatMessage.objects.filter(application=application, sender_type='company', is_read=False).update(is_read=True)
+        
+        company = application.internship.company
+        other_party = {
+            'name': application.internship.display_company_name,
+            'avatar': application.internship.display_company_logo,
+            'subtitle': f"Recruiter &bull; {application.internship.title}",
+            'is_online': company.is_online if company else False,
+            'status_text': '🟢 Online' if (company and company.is_online) else '⚪ Offline',
+        }
+
+    elif company_id:
+        if application.internship.company_id != company_id:
+            return JsonResponse({'status': 'error', 'message': 'Unauthorized access.'}, status=403)
+        current_role = 'company'
+        Company.objects.filter(id=company_id).update(last_activity=timezone.now())
+        # Mark student messages as read
+        ChatMessage.objects.filter(application=application, sender_type='student', is_read=False).update(is_read=True)
+        
+        student = application.student
+        other_party = {
+            'name': student.name,
+            'avatar': student.photo_url,
+            'subtitle': f"{student.branch} ({student.college})",
+            'is_online': student.is_online,
+            'status_text': '🟢 Online' if student.is_online else '⚪ Offline',
+        }
+
+    # Fetch ordered messages
+    raw_msgs = application.chat_messages.all().order_by('created_at')
+    messages_data = []
+    for m in raw_msgs:
+        messages_data.append({
+            'id': m.id,
+            'sender_type': m.sender_type,
+            'is_me': (m.sender_type == current_role),
+            'message': m.message,
+            'time': m.created_at.strftime('%I:%M %p'),
+            'date': m.created_at.strftime('%d %b %Y'),
+            'is_read': m.is_read,
+        })
+
+    return JsonResponse({
+        'status': 'success',
+        'application_id': application.id,
+        'internship_title': application.internship.title,
+        'application_status': application.status,
+        'current_role': current_role,
+        'other_party': other_party,
+        'messages': messages_data,
+    })
+
+
+def send_application_message(request, application_id):
+    """
+    Sends a new real-time message in the context of the application.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'POST required.'}, status=405)
+
+    student_id = request.session.get('student_id')
+    company_id = request.session.get('company_id')
+
+    if not student_id and not company_id:
+        return JsonResponse({'status': 'error', 'message': 'Authentication required.'}, status=401)
+
+    application = get_object_or_404(
+        Application.objects.select_related('student', 'internship', 'internship__company'),
+        id=application_id
+    )
+
+    message_text = request.POST.get('message', '').strip()
+    if not message_text:
+        return JsonResponse({'status': 'error', 'message': 'Message cannot be empty.'}, status=400)
+
+    sender_type = None
+    if student_id:
+        if application.student_id != student_id:
+            return JsonResponse({'status': 'error', 'message': 'Unauthorized.'}, status=403)
+        sender_type = 'student'
+        Student.objects.filter(id=student_id).update(last_activity=timezone.now())
+    elif company_id:
+        if application.internship.company_id != company_id:
+            return JsonResponse({'status': 'error', 'message': 'Unauthorized.'}, status=403)
+        sender_type = 'company'
+        Company.objects.filter(id=company_id).update(last_activity=timezone.now())
+
+    msg = ChatMessage.objects.create(
+        application=application,
+        sender_type=sender_type,
+        message=message_text
+    )
+
+    return JsonResponse({
+        'status': 'success',
+        'message_data': {
+            'id': msg.id,
+            'sender_type': msg.sender_type,
+            'is_me': True,
+            'message': msg.message,
+            'time': msg.created_at.strftime('%I:%M %p'),
+            'date': msg.created_at.strftime('%d %b %Y'),
+            'is_read': False,
+        }
+    })
+
+
+def get_unread_chat_summary(request):
+    """
+    Returns unread chat message counts across all applications for badge updates.
+    """
+    student_id = request.session.get('student_id')
+    company_id = request.session.get('company_id')
+
+    if student_id:
+        Student.objects.filter(id=student_id).update(last_activity=timezone.now())
+        unread_qs = ChatMessage.objects.filter(
+            application__student_id=student_id,
+            sender_type='company',
+            is_read=False
+        )
+        total_unread = unread_qs.count()
+        app_unreads = {}
+        for m in unread_qs:
+            app_unreads[m.application_id] = app_unreads.get(m.application_id, 0) + 1
+        return JsonResponse({'status': 'success', 'total_unread': total_unread, 'app_unreads': app_unreads})
+
+    elif company_id:
+        Company.objects.filter(id=company_id).update(last_activity=timezone.now())
+        unread_qs = ChatMessage.objects.filter(
+            application__internship__company_id=company_id,
+            sender_type='student',
+            is_read=False
+        )
+        total_unread = unread_qs.count()
+        app_unreads = {}
+        for m in unread_qs:
+            app_unreads[m.application_id] = app_unreads.get(m.application_id, 0) + 1
+        return JsonResponse({'status': 'success', 'total_unread': total_unread, 'app_unreads': app_unreads})
+
+    return JsonResponse({'status': 'error', 'message': 'Not logged in.'}, status=401)
+
+
 def edit_student_profile(request):
     student_id = request.session.get('student_id')
     if not student_id:

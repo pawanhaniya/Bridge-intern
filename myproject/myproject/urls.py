@@ -29,6 +29,11 @@ urlpatterns = [
     path('update_applicant_status/<int:application_id>/', views.update_applicant_status, name='update_applicant_status'),
     path('company_logout', views.company_logout, name='company_logout'),
 
+    # Real-Time Application Chat Routes
+    path('chat/get/<int:application_id>/', views.get_application_messages, name='get_application_messages'),
+    path('chat/send/<int:application_id>/', views.send_application_message, name='send_application_message'),
+    path('chat/unread_summary', views.get_unread_chat_summary, name='get_unread_chat_summary'),
+
     # OTP Verification Routes (Email & Mobile)
     path('send_otp', views.send_otp, name='send_otp'),
     path('verify_otp', views.verify_otp, name='verify_otp'),
