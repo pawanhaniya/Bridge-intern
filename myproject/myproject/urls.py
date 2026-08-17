@@ -18,6 +18,7 @@ urlpatterns = [
     path('student_logout', views.student_logout, name='student_logout'),
     path('edit_student_profile', views.edit_student_profile, name='edit_student_profile'),
     path('apply_internship/<int:internship_id>/', views.apply_internship, name='apply_internship'),
+    path('mark_notifications_read', views.mark_notifications_read, name='mark_notifications_read'),
     
     # Company Routes
     path('company_login', views.company_login, name='company_login'),
@@ -25,6 +26,7 @@ urlpatterns = [
     path('company_portal', views.company_dashboard, name='company_portal'),
     path('company_dashboard', views.company_dashboard, name='company_dashboard'),
     path('post_internship', views.post_internship, name='post_internship'),
+    path('update_applicant_status/<int:application_id>/', views.update_applicant_status, name='update_applicant_status'),
     path('company_logout', views.company_logout, name='company_logout'),
 
     # OTP Verification Routes (Email & Mobile)

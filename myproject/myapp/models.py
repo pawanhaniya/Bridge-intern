@@ -228,13 +228,42 @@ class Internship(models.Model):
 
 
 class Application(models.Model):
+    STATUS_CHOICES = (
+        ('Applied', 'Applied'),
+        ('Under Review', 'Under Review'),
+        ('Selected for Next Round', 'Selected for Next Round / Interview'),
+        ('Waitlisted / Comparing', 'Waitlisted / Comparing (Comparing with new candidates)'),
+        ('Selected', 'Selected / Offered'),
+        ('Rejected', 'Rejected'),
+    )
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
     internship = models.ForeignKey(Internship, on_delete=models.CASCADE, related_name='applications')
-    status = models.CharField(max_length=30, default='Applied') # Applied, Shortlisted, Selected, Rejected
+    status = models.CharField(max_length=60, default='Applied', choices=STATUS_CHOICES)
+    company_note = models.TextField(blank=True, null=True, help_text="Note/Feedback or Interview Details from Company")
     applied_at = models.DateTimeField(auto_now_add=True)
+    status_updated_at = models.DateTimeField(auto_now=True)
+    is_read_by_student = models.BooleanField(default=True)
 
     class Meta:
         unique_together = ('student', 'internship')
+        ordering = ['-applied_at']
 
     def __str__(self):
         return f"{self.student.name} -> {self.internship.title} ({self.status})"
+
+    @property
+    def status_style(self):
+        s = (self.status or '').strip().lower()
+        if 'select' in s and 'next' not in s and 'round' not in s and 'interview' not in s:
+            return {'bg': '#dcfce7', 'color': '#15803d', 'border': '#86efac', 'icon': '🎉', 'label': 'Selected / Offered'}
+        elif 'next round' in s or 'interview' in s:
+            return {'bg': '#ede9fe', 'color': '#6d28d9', 'border': '#c4b5fd', 'icon': '🎯', 'label': 'Selected for Next Round / Interview'}
+        elif 'waitlist' in s or 'compar' in s:
+            return {'bg': '#e0f2fe', 'color': '#0369a1', 'border': '#bae6fd', 'icon': '⚖️', 'label': 'Waitlisted (Comparing with New Candidates)'}
+        elif 'review' in s:
+            return {'bg': '#fef3c7', 'color': '#b45309', 'border': '#fde68a', 'icon': '⏳', 'label': 'Under Review'}
+        elif 'reject' in s:
+            return {'bg': '#fee2e2', 'color': '#b91c1c', 'border': '#fca5a5', 'icon': '❌', 'label': 'Rejected'}
+        else:
+            return {'bg': '#f1f5f9', 'color': '#475569', 'border': '#cbd5e1', 'icon': '📝', 'label': 'Applied'}

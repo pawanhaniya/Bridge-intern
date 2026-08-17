@@ -312,7 +312,7 @@
                                                 </div>
                                             </div>
 
-                                            <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                                            <div style="padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                                 {% if app.student.resume_url %}
                                                     <a href="{{ app.student.resume_url }}" target="_blank" class="btn-material btn-primary btn-pill" style="padding: 6px 14px; font-size: 12px; text-decoration: none;">
                                                         📄 View / Download CV
@@ -320,8 +320,33 @@
                                                 {% else %}
                                                     <span style="font-size: 12px; color: var(--text-muted);">No CV attached</span>
                                                 {% endif %}
-                                                <span class="badge badge-nontech">{{ app.status }}</span>
+                                                <span id="status-badge-{{ app.id }}" class="badge" style="background: {{ app.status_style.bg }}; color: {{ app.status_style.color }}; border: 1px solid {{ app.status_style.border }}; font-weight: 700; font-size: 11px; padding: 4px 10px;">
+                                                    {{ app.status_style.icon }} {{ app.status }}
+                                                </span>
                                             </div>
+
+                                            <!-- Recruiter Decision & Status Manager Form -->
+                                            <form method="POST" action="{% url 'update_applicant_status' app.id %}" class="update-applicant-status-form" data-app-id="{{ app.id }}" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-top: auto;">
+                                                {% csrf_token %}
+                                                <div style="font-size: 11px; font-weight: 700; color: #475569; display: flex; justify-content: space-between; align-items: center;">
+                                                    <span>⚙️ Recruiter Decision / Pipeline:</span>
+                                                </div>
+                                                <select name="status" class="form-control" style="font-size: 12px; padding: 6px 8px; font-weight: 600;">
+                                                    <option value="Applied" {% if app.status == 'Applied' %}selected{% endif %}>📝 Applied</option>
+                                                    <option value="Under Review" {% if app.status == 'Under Review' %}selected{% endif %}>⏳ Under Review</option>
+                                                    <option value="Selected for Next Round" {% if app.status == 'Selected for Next Round' %}selected{% endif %}>🎯 Selected for Next Round / Interview</option>
+                                                    <option value="Waitlisted / Comparing" {% if app.status == 'Waitlisted / Comparing' %}selected{% endif %}>⚖️ Waitlist (Comparing with new candidates)</option>
+                                                    <option value="Selected" {% if app.status == 'Selected' %}selected{% endif %}>🎉 Selected / Offered</option>
+                                                    <option value="Rejected" {% if app.status == 'Rejected' %}selected{% endif %}>❌ Rejected</option>
+                                                </select>
+                                                <div style="display: flex; gap: 6px;">
+                                                    <input type="text" name="company_note" class="form-control" placeholder="Recruiter note / Interview date..." value="{{ app.company_note|default:'' }}" style="font-size: 11.5px; padding: 6px 8px; flex: 1;">
+                                                    <button type="submit" class="btn-material btn-primary btn-pill save-status-btn" style="font-size: 11.5px; padding: 6px 12px; white-space: nowrap;">
+                                                        Save
+                                                    </button>
+                                                </div>
+                                                <div class="status-msg" style="font-size: 11px; display: none; margin-top: 2px;"></div>
+                                            </form>
                                         </div>
                                         {% endfor %}
                                     </div>
@@ -347,6 +372,7 @@
 
 {% block extra_js %}
 <script>
+    // Expand / Collapse Applicants Drawer
     document.querySelectorAll('.toggle-applicants-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
@@ -354,6 +380,70 @@
             const nextRow = parentRow.nextElementSibling;
             if (nextRow && nextRow.classList.contains('applicants-drawer')) {
                 nextRow.style.display = (nextRow.style.display === 'table-row') ? 'none' : 'table-row';
+            }
+        });
+    });
+
+    // AJAX Candidate Status Update Handler
+    document.querySelectorAll('.update-applicant-status-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const appId = this.getAttribute('data-app-id');
+            const submitBtn = this.querySelector('.save-status-btn');
+            const msgEl = this.querySelector('.status-msg');
+            const badgeEl = document.getElementById(`status-badge-${appId}`);
+
+            const origBtnText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    if (badgeEl && data.status_style) {
+                        badgeEl.style.background = data.status_style.bg;
+                        badgeEl.style.color = data.status_style.color;
+                        badgeEl.style.borderColor = data.status_style.border;
+                        badgeEl.textContent = `${data.status_style.icon} ${data.new_status}`;
+                    }
+
+                    if (msgEl) {
+                        msgEl.style.display = 'block';
+                        msgEl.style.color = '#059669';
+                        msgEl.textContent = `✓ Status updated to "${data.new_status}"`;
+                        setTimeout(() => { msgEl.style.display = 'none'; }, 3000);
+                    }
+
+                    if (window.showGlassToast) {
+                        window.showGlassToast('Status Updated ✓', `Candidate status changed to "${data.new_status}"`);
+                    }
+                } else {
+                    if (msgEl) {
+                        msgEl.style.display = 'block';
+                        msgEl.style.color = '#dc2626';
+                        msgEl.textContent = data.message || 'Error updating status.';
+                    }
+                }
+            } catch (err) {
+                if (msgEl) {
+                    msgEl.style.display = 'block';
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = 'Server connection error.';
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origBtnText;
             }
         });
     });

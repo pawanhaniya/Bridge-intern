@@ -1181,7 +1181,28 @@ def student_deshboard(request):
     ).filter(
         Q(end_date__isnull=True) | Q(end_date__gte=today)
     ).order_by('-created_at')
-    applied_ids = set(Application.objects.filter(student=student).values_list('internship_id', flat=True))
+    
+    # All applications submitted by this student with real-time status
+    my_applications = Application.objects.filter(student=student).select_related(
+        'internship', 'internship__company'
+    ).order_by('-status_updated_at')
+    
+    applied_ids = set(my_applications.values_list('internship_id', flat=True))
+
+    # Real-time Status Counts for Filter Tabs
+    app_list = list(my_applications)
+    status_counts = {
+        'all': len(app_list),
+        'applied': sum(1 for a in app_list if a.status == 'Applied'),
+        'under_review': sum(1 for a in app_list if 'review' in a.status.lower()),
+        'next_round': sum(1 for a in app_list if 'next round' in a.status.lower() or 'interview' in a.status.lower()),
+        'waitlist': sum(1 for a in app_list if 'waitlist' in a.status.lower() or 'compar' in a.status.lower()),
+        'selected': sum(1 for a in app_list if 'select' in a.status.lower() and 'next' not in a.status.lower() and 'interview' not in a.status.lower()),
+        'rejected': sum(1 for a in app_list if 'reject' in a.status.lower()),
+    }
+
+    # Unread notifications where company updated application status
+    unread_notifications = [a for a in app_list if not a.is_read_by_student and a.status != 'Applied']
 
     # All skills used in active internships
     used_skills_str = " ".join([f"{i.skills or ''} {i.title or ''}" for i in internships]).lower()
@@ -1201,11 +1222,58 @@ def student_deshboard(request):
     context = {
         'student': student,
         'internships': internships,
+        'my_applications': my_applications,
         'applied_ids': applied_ids,
+        'status_counts': status_counts,
+        'unread_notifications': unread_notifications,
         'remaining_skills': remaining_skills,
         'all_skill_notes': all_skill_notes,
     }
     return render(request, 'student_deshboard.html', context)
+
+
+def mark_notifications_read(request):
+    student_id = request.session.get('student_id')
+    if student_id:
+        Application.objects.filter(student_id=student_id, is_read_by_student=False).update(is_read_by_student=True)
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({'status': 'success'})
+    return redirect('student_deshboard')
+
+
+def update_applicant_status(request, application_id):
+    company_id = request.session.get('company_id')
+    if not company_id:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'error', 'message': 'Company login required.'}, status=401)
+        messages.error(request, 'Please login as a company.')
+        return redirect('company_login')
+
+    company = get_object_or_404(Company, id=company_id)
+    application = get_object_or_404(Application, id=application_id, internship__company=company)
+
+    if request.method == 'POST':
+        new_status = request.POST.get('status', '').strip()
+        company_note = request.POST.get('company_note', '').strip()
+
+        if new_status:
+            application.status = new_status
+            if company_note:
+                application.company_note = company_note
+            application.is_read_by_student = False  # Notify student of new status change!
+            application.save()
+
+            msg = f"Candidate status for {application.student.name} updated to '{new_status}'!"
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'status': 'success',
+                    'message': msg,
+                    'new_status': new_status,
+                    'status_style': application.status_style
+                })
+            messages.success(request, msg)
+
+    return redirect('company_dashboard')
 
 
 def edit_student_profile(request):
