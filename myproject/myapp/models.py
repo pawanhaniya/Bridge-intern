@@ -332,6 +332,7 @@ class TPOffice(models.Model):
     principal_phone = models.CharField(max_length=20, blank=True, null=True)
     work_id_proof = models.FileField(upload_to='tpo_work_ids/', storage=get_raw_storage, null=True, blank=True)
     college_letter_proof = models.FileField(upload_to='tpo_college_letters/', storage=get_raw_storage, null=True, blank=True)
+    custom_batches = models.TextField(blank=True, null=True, default='2024, 2025, 2026, 2027, 2028', help_text="Comma-separated custom passout batches")
     is_verified = models.BooleanField(default=False, help_text="Approved by Super Admin")
     password = models.CharField(max_length=255)
     last_activity = models.DateTimeField(null=True, blank=True)
@@ -354,6 +355,17 @@ class TPOffice(models.Model):
             return ["Main Campus"]
         c_list = [c.strip() for c in re.split(r'[,;\n]+', self.campuses_list) if c.strip()]
         return c_list if c_list else ["Main Campus"]
+
+    @property
+    def batches(self):
+        default_set = {'2024', '2025', '2026', '2027', '2028'}
+        if self.custom_batches:
+            custom_list = [b.strip() for b in re.split(r'[,;\n]+', self.custom_batches) if b.strip()]
+            default_set.update(custom_list)
+        # Include batches from connected students
+        student_batches = set(self.student_connections.filter(status='Approved').values_list('passout_batch', flat=True))
+        default_set.update([b.strip() for b in student_batches if b and b.strip()])
+        return sorted(list(default_set), key=lambda x: (not x.isdigit(), int(x) if x.isdigit() else x))
 
 
 class StudentTPOConnection(models.Model):

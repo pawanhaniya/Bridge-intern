@@ -1883,9 +1883,7 @@ def tpo_dashboard(request):
 
     # Metadata for filtering
     campuses = tpo.campuses
-    batches = sorted(list(set([c.passout_batch for c in approved_connections_qs if c.passout_batch])), reverse=True)
-    if not batches:
-        batches = ['2028', '2027', '2026', '2025', '2024']
+    batches = tpo.batches
     branches = sorted(list(set([c.branch for c in approved_connections_qs if c.branch])))
 
     # Read Filters from URL query params
@@ -1996,6 +1994,50 @@ def tpo_edit_student(request, connection_id):
         student.save()
 
         messages.success(request, f'Academic details for {student.name} updated successfully!')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_add_batch(request):
+    """Add a new passout batch to the TPO dashboard"""
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        new_batch = request.POST.get('new_batch', '').strip()
+        if not new_batch:
+            messages.error(request, 'Please enter a valid Batch Year / Name.')
+            return redirect('tpo_dashboard')
+
+        # Clean and append to custom_batches
+        current_batches = [b.strip() for b in re.split(r'[,;\n]+', tpo.custom_batches or '') if b.strip()]
+        if new_batch in current_batches:
+            messages.info(request, f'Batch "{new_batch}" already exists in your College Placement portal.')
+        else:
+            current_batches.append(new_batch)
+            tpo.custom_batches = ", ".join(current_batches)
+            tpo.save(update_fields=['custom_batches'])
+            messages.success(request, f'🎉 Passout Batch "{new_batch}" added successfully to your College Placement Directory!')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_delete_batch(request, batch_name):
+    """Remove a custom batch from the TPO dashboard"""
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+    current_batches = [b.strip() for b in re.split(r'[,;\n]+', tpo.custom_batches or '') if b.strip()]
+    if batch_name in current_batches:
+        current_batches.remove(batch_name)
+        tpo.custom_batches = ", ".join(current_batches)
+        tpo.save(update_fields=['custom_batches'])
+        messages.success(request, f'Batch "{batch_name}" removed from custom list.')
 
     return redirect('tpo_dashboard')
 
