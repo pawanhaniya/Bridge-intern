@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.http import JsonResponse
-from .models import Student, Company, Internship, Application, SkillNote, parse_skills_tokens, match_skill_resource
+from .models import Student, Company, Internship, Application, SkillNote, ChatMessage, parse_skills_tokens, match_skill_resource
 
 from django.core.mail import send_mail
 from django.conf import settings
