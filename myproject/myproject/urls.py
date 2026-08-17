@@ -43,12 +43,18 @@ urlpatterns = [
     path('send_reset_otp', views.send_reset_otp, name='send_reset_otp'),
     path('verify_reset_otp', views.verify_reset_otp, name='verify_reset_otp'),
     path('reset_password_submit', views.reset_password_submit, name='reset_password_submit'),
+    path('student_change_password', views.student_change_password, name='student_change_password'),
+    path('company_change_password', views.company_change_password, name='company_change_password'),
 
     # Training & Placement (T&P) Officer / College Portal Routes
     path('tpo_login', views.tpo_login, name='tpo_login'),
     path('tpo_register', views.tpo_register, name='tpo_register'),
     path('tpo_dashboard', views.tpo_dashboard, name='tpo_dashboard'),
     path('tpo_logout', views.tpo_logout, name='tpo_logout'),
+    path('tpo_change_password', views.tpo_change_password, name='tpo_change_password'),
+    path('tpo_update_profile_photo', views.tpo_update_profile_photo, name='tpo_update_profile_photo'),
+    path('tpo_handover_transfer', views.tpo_handover_transfer, name='tpo_handover_transfer'),
+    path('api/tpo_batches_branches/<int:tpo_id>/', views.api_tpo_batches_branches, name='api_tpo_batches_branches'),
     path('tpo_approve_student/<int:connection_id>/', views.tpo_approve_student, name='tpo_approve_student'),
     path('tpo_reject_student/<int:connection_id>/', views.tpo_reject_student, name='tpo_reject_student'),
     path('tpo_edit_student/<int:connection_id>/', views.tpo_edit_student, name='tpo_edit_student'),

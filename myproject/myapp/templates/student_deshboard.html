@@ -247,6 +247,9 @@
                 <button id="openEditModalBtn" class="btn-material btn-primary btn-pill" style="width: 100%;">
                     ✏️ Edit Profile
                 </button>
+                <button type="button" onclick="document.getElementById('studentPasswordModal').classList.add('open')" class="btn-material btn-secondary btn-pill" style="width: 100%;">
+                    🔒 Change Password
+                </button>
                 <a href="{% url 'about' %}" class="btn-material btn-secondary btn-pill" style="width: 100%;">
                     ℹ️ About Portal
                 </a>
@@ -805,8 +808,12 @@
                     <input type="text" id="edit_college" name="college" class="form-control" value="{{ student.college }}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="edit_branch">Branch / Department</label>
-                    <input type="text" id="edit_branch" name="branch" class="form-control" value="{{ student.branch }}" required>
+                    <label class="form-label" for="edit_branch">Branch / Department (From TPO List)</label>
+                    <select id="edit_branch" name="branch" class="form-control" required>
+                        {% for br in tpo_branches %}
+                            <option value="{{ br }}" {% if student.branch == br %}selected{% endif %}>{{ br }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
 
@@ -847,13 +854,15 @@
     </div>
 </div>
 
-<!-- Modal 2: Connect to College T&P Cell Modal -->
+<!-- Connect to College TPO Modal Dialog -->
 <div id="connectTpoModal" class="glass-modal-backdrop">
-    <div class="glass-modal" style="max-width: 540px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+    <div class="glass-modal">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 24px;">🏛️</span>
-                <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;">Connect to College T&amp;P Placement Cell</h3>
+                <span style="font-size: 26px;">🏛️</span>
+                <h2 style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Connect to College Placement Cell (TPO)
+                </h2>
             </div>
             <button type="button" onclick="document.getElementById('connectTpoModal').classList.remove('open')" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
         </div>
@@ -863,41 +872,98 @@
 
             <div class="form-group" style="margin-bottom: 14px;">
                 <label class="form-label" for="tpo_code_input">Unique College TPO Code *</label>
-                <input type="text" id="tpo_code_input" name="unique_code" class="form-control" placeholder="e.g. TPO-JEC-4821" required style="font-weight: 700; text-transform: uppercase;">
-                <small style="font-size: 11px; color: var(--text-muted);">Ask your college Training &amp; Placement officer for their unique college code.</small>
+                <input type="text" id="tpo_code_input" name="unique_code" list="verifiedTposList" class="form-control" placeholder="e.g. TPO-JEC-4821" value="{% if connected_tpo %}{{ connected_tpo.unique_code }}{% endif %}" required style="font-weight: 700; text-transform: uppercase;">
+                <datalist id="verifiedTposList">
+                    {% for t in all_verified_tpos %}
+                        <option value="{{ t.unique_code }}">{{ t.college_name }} ({{ t.unique_code }})</option>
+                    {% endfor %}
+                </datalist>
+                <small style="font-size: 11px; color: var(--text-muted);">Select or enter your college placement cell's unique verification code.</small>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="tpo_roll_no">Roll No / Scholar No *</label>
-                    <input type="text" id="tpo_roll_no" name="roll_no" class="form-control" placeholder="e.g. 0201CS221045" required>
+                    <input type="text" id="tpo_roll_no" name="roll_no" class="form-control" placeholder="e.g. 0201CS221045" value="{% if tpo_connection %}{{ tpo_connection.roll_no }}{% endif %}" required>
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="tpo_batch">Passout Year (Batch) *</label>
-                    <input type="text" id="tpo_batch" name="passout_batch" class="form-control" placeholder="e.g. 2026" required>
+                    <select id="tpo_batch" name="passout_batch" class="form-control" required>
+                        <option value="">-- Select Batch --</option>
+                        {% for b in tpo_batches %}
+                            <option value="{{ b }}" {% if tpo_connection and tpo_connection.passout_batch == b %}selected{% endif %}>{{ b }} Passout</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="tpo_branch">Branch / Specialization *</label>
-                    <input type="text" id="tpo_branch" name="branch" class="form-control" value="{{ student.branch|default:'Computer Science & Engineering' }}" required>
+                    <select id="tpo_branch" name="branch" class="form-control" required>
+                        <option value="">-- Select Branch --</option>
+                        {% for br in tpo_branches %}
+                            <option value="{{ br }}" {% if student.branch == br or tpo_connection.branch == br %}selected{% endif %}>{{ br }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="tpo_campus">Campus Name</label>
-                    <input type="text" id="tpo_campus" name="campus_name" class="form-control" value="Main Campus" placeholder="e.g. Main Campus or North Campus">
+                    <select id="tpo_campus" name="campus_name" class="form-control">
+                        {% for c in tpo_campuses %}
+                            <option value="{{ c }}" {% if tpo_connection and tpo_connection.campus_name == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
 
             <div class="form-group" style="margin-bottom: 20px;">
                 <label class="form-label" for="college_id_card">🪪 Upload College ID Card / Enrollment Proof *</label>
-                <input type="file" id="college_id_card" name="college_id_card" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                <input type="file" id="college_id_card" name="college_id_card" class="form-control" accept=".jpg,.jpeg,.png,.pdf" {% if not tpo_connection.college_id_card %}required{% endif %}>
                 <small style="font-size: 11px; color: var(--text-muted);">Required for your placement officer to verify and approve your student record.</small>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" onclick="document.getElementById('connectTpoModal').classList.remove('open')" class="btn-material btn-secondary">Cancel</button>
                 <button type="submit" class="btn-material btn-accent" style="font-weight: 700;">🚀 Submit Verification Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: CHANGE STUDENT PASSWORD -->
+<div id="studentPasswordModal" class="glass-modal-backdrop">
+    <div class="glass-modal" style="max-width: 440px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">🔒</span>
+                <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Change Account Password
+                </h3>
+            </div>
+            <button type="button" onclick="document.getElementById('studentPasswordModal').classList.remove('open')" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'student_change_password' %}">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="st_current_pwd">Current Password *</label>
+                <input type="password" id="st_current_pwd" name="current_password" class="form-control" required placeholder="Enter current password">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="st_new_pwd">New Password * (Min 6 chars)</label>
+                <input type="password" id="st_new_pwd" name="new_password" class="form-control" minlength="6" required placeholder="Enter new password">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label class="form-label" for="st_confirm_pwd">Confirm New Password *</label>
+                <input type="password" id="st_confirm_pwd" name="confirm_password" class="form-control" minlength="6" required placeholder="Re-enter new password">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="document.getElementById('studentPasswordModal').classList.remove('open')" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-primary" style="font-weight: 700;">Update Password</button>
             </div>
         </form>
     </div>
@@ -1054,6 +1120,35 @@
 
     if (skillSearchInput) {
         skillSearchInput.addEventListener('input', filterSkills);
+    }
+
+    // Dynamic TPO Batches, Branches & Campuses Populator
+    const allTposList = {{ all_tpos_json|safe }};
+    const tpoCodeInput = document.getElementById('tpo_code_input');
+    if (tpoCodeInput && allTposList) {
+        tpoCodeInput.addEventListener('input', function() {
+            const val = this.value.trim().toUpperCase();
+            const matched = allTposList.find(t => t.unique_code.toUpperCase() === val);
+            if (matched) {
+                // Update batches dropdown
+                const batchSel = document.getElementById('tpo_batch');
+                if (batchSel && matched.batches) {
+                    batchSel.innerHTML = '<option value="">-- Select Batch --</option>' + 
+                        matched.batches.map(b => `<option value="${b}">${b} Passout</option>`).join('');
+                }
+                // Update branches dropdown
+                const branchSel = document.getElementById('tpo_branch');
+                if (branchSel && matched.branches) {
+                    branchSel.innerHTML = '<option value="">-- Select Branch --</option>' + 
+                        matched.branches.map(br => `<option value="${br}">${br}</option>`).join('');
+                }
+                // Update campuses dropdown
+                const campusSel = document.getElementById('tpo_campus');
+                if (campusSel && matched.campuses) {
+                    campusSel.innerHTML = matched.campuses.map(c => `<option value="${c}">${c}</option>`).join('');
+                }
+            }
+        });
     }
 </script>
 {% endblock %}

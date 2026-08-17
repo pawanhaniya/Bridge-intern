@@ -1277,6 +1277,32 @@ def student_deshboard(request):
     
     # TPO Connection Status & Messages
     tpo_connection = student.tpo_connections.select_related('tpo').first()
+    connected_tpo = tpo_connection.tpo if (tpo_connection and tpo_connection.tpo) else None
+    
+    # Dynamic TPO-sourced Batches & Branches
+    if connected_tpo:
+        tpo_batches = connected_tpo.batches
+        tpo_branches = connected_tpo.branches
+        tpo_campuses = connected_tpo.campuses
+    else:
+        # Fallback to defaults or first verified TPO defaults
+        tpo_batches = ['2024', '2025', '2026', '2027', '2028', '2029', '2030']
+        tpo_branches = ['CSE', 'IT', 'Mechanical', 'Civil', 'Electrical', 'ECE', 'AI/DS']
+        tpo_campuses = ['Main Campus']
+
+    all_verified_tpos = TPOffice.objects.filter(is_verified=True).order_by('college_name')
+    tpos_data = []
+    for t in all_verified_tpos:
+        tpos_data.append({
+            'id': t.id,
+            'college_name': t.college_name,
+            'unique_code': t.unique_code,
+            'batches': t.batches,
+            'branches': t.branches,
+            'campuses': t.campuses,
+        })
+    all_tpos_json = json.dumps(tpos_data)
+
     direct_messages = DirectMessage.objects.filter(
         Q(recipient_type='student', recipient_id=student.id) | Q(sender_type='student', sender_id=student.id)
     ).order_by('-created_at')[:30]
@@ -1291,6 +1317,12 @@ def student_deshboard(request):
         'remaining_skills': remaining_skills,
         'all_skill_notes': all_skill_notes,
         'tpo_connection': tpo_connection,
+        'connected_tpo': connected_tpo,
+        'tpo_batches': tpo_batches,
+        'tpo_branches': tpo_branches,
+        'tpo_campuses': tpo_campuses,
+        'all_verified_tpos': all_verified_tpos,
+        'all_tpos_json': all_tpos_json,
         'direct_messages': direct_messages,
     }
     return render(request, 'student_deshboard.html', context)
@@ -2266,3 +2298,244 @@ def send_portal_message(request):
         messages.success(request, 'Message sent successfully!')
 
     return redirect(request.META.get('HTTP_REFERER', '/'))
+
+
+# ==============================================================================
+# UNIVERSAL SETTINGS & PASSWORD RESET (STUDENT, COMPANY, TPO)
+# ==============================================================================
+
+def verify_user_password(raw_password, stored_password):
+    """Helper to verify passwords (supports both Django hashed and legacy plaintext)"""
+    if not stored_password or not raw_password:
+        return False
+    try:
+        if check_password(raw_password, stored_password):
+            return True
+    except Exception:
+        pass
+    return raw_password == stored_password
+
+
+def student_change_password(request):
+    student_id = request.session.get('student_id')
+    if not student_id:
+        messages.warning(request, 'Please sign in to change your password.')
+        return redirect('student_login')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    if request.method == 'POST':
+        current_password = request.POST.get('current_password', '').strip()
+        new_password = request.POST.get('new_password', '').strip()
+        confirm_password = request.POST.get('confirm_password', '').strip()
+
+        if not verify_user_password(current_password, student.password):
+            messages.error(request, 'Current password entered is incorrect.')
+            return redirect('student_deshboard')
+
+        if not new_password or len(new_password) < 6:
+            messages.error(request, 'New password must be at least 6 characters long.')
+            return redirect('student_deshboard')
+
+        if new_password != confirm_password:
+            messages.error(request, 'New passwords do not match. Please re-type.')
+            return redirect('student_deshboard')
+
+        student.password = make_password(new_password)
+        student.save()
+        messages.success(request, '🔒 Password changed successfully!')
+        return redirect('student_deshboard')
+
+    return redirect('student_deshboard')
+
+
+def company_change_password(request):
+    company_id = request.session.get('company_id')
+    if not company_id:
+        messages.warning(request, 'Please sign in to change your password.')
+        return redirect('company_login')
+
+    company = get_object_or_404(Company, id=company_id)
+
+    if request.method == 'POST':
+        current_password = request.POST.get('current_password', '').strip()
+        new_password = request.POST.get('new_password', '').strip()
+        confirm_password = request.POST.get('confirm_password', '').strip()
+
+        if not verify_user_password(current_password, company.password):
+            messages.error(request, 'Current password entered is incorrect.')
+            return redirect('company_dashboard')
+
+        if not new_password or len(new_password) < 6:
+            messages.error(request, 'New password must be at least 6 characters long.')
+            return redirect('company_dashboard')
+
+        if new_password != confirm_password:
+            messages.error(request, 'New passwords do not match. Please re-type.')
+            return redirect('company_dashboard')
+
+        company.password = make_password(new_password)
+        company.save()
+        messages.success(request, '🔒 Password changed successfully!')
+        return redirect('company_dashboard')
+
+    return redirect('company_dashboard')
+
+
+def tpo_change_password(request):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        messages.warning(request, 'Please sign in to change your password.')
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        current_password = request.POST.get('current_password', '').strip()
+        new_password = request.POST.get('new_password', '').strip()
+        confirm_password = request.POST.get('confirm_password', '').strip()
+
+        if not verify_user_password(current_password, tpo.password):
+            messages.error(request, 'Current password entered is incorrect.')
+            return redirect('tpo_dashboard')
+
+        if not new_password or len(new_password) < 6:
+            messages.error(request, 'New password must be at least 6 characters long.')
+            return redirect('tpo_dashboard')
+
+        if new_password != confirm_password:
+            messages.error(request, 'New passwords do not match. Please re-type.')
+            return redirect('tpo_dashboard')
+
+        tpo.password = make_password(new_password)
+        tpo.save()
+        messages.success(request, '🔒 T&P Officer password changed successfully!')
+        return redirect('tpo_dashboard')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_update_profile_photo(request):
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        messages.warning(request, 'Please sign in.')
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        if 'photo' in request.FILES:
+            tpo.tpo_photo = request.FILES['photo']
+            tpo.save()
+            messages.success(request, '📸 Profile photo updated successfully!')
+        else:
+            messages.warning(request, 'Please select an image file to upload.')
+
+    return redirect('tpo_dashboard')
+
+
+def tpo_handover_transfer(request):
+    """
+    TPO Change / Handover Request Workflow:
+    Transfers officer profile, official email (with OTP), mobile (with OTP), photo, work ID,
+    and transfer order while keeping institutional Unique Code, college name, campuses,
+    approved student records, custom batches, branches, notices and applications 100% intact!
+    """
+    tpo_id = request.session.get('tpo_id')
+    if not tpo_id:
+        messages.warning(request, 'Please sign in to initiate TPO handover.')
+        return redirect('tpo_login')
+
+    tpo = get_object_or_404(TPOffice, id=tpo_id)
+
+    if request.method == 'POST':
+        new_officer_name = request.POST.get('new_officer_name', '').strip()
+        new_officer_email = request.POST.get('new_officer_email', '').strip().lower()
+        email_otp = request.POST.get('email_otp', '').strip()
+        new_officer_phone = request.POST.get('new_officer_phone', '').strip()
+        phone_otp = request.POST.get('phone_otp', '').strip()
+        current_password = request.POST.get('current_password', '').strip()
+        new_password = request.POST.get('new_password', '').strip()
+
+        if not new_officer_name or not new_officer_email or not new_officer_phone:
+            messages.error(request, 'Please provide the new T&P Officer Full Name, Email, and Mobile Number.')
+            return redirect('tpo_dashboard')
+
+        # 1. Verify Current TPO Password for Security
+        if not verify_user_password(current_password, tpo.password):
+            messages.error(request, 'Security Verification Failed: Current TPO account password entered is incorrect.')
+            return redirect('tpo_dashboard')
+
+        # 2. Check if new email is already used by another TPO
+        existing_other = TPOffice.objects.filter(email__iexact=new_officer_email).exclude(id=tpo.id).first()
+        if existing_other:
+            messages.error(request, f'Email "{new_officer_email}" is already registered by another placement cell.')
+            return redirect('tpo_dashboard')
+
+        # 3. Verify Email OTP if email changed
+        if new_officer_email != tpo.email.lower():
+            sess_email_code = request.session.get('otp_email_code')
+            sess_email_target = request.session.get('otp_email_target', '').lower()
+            if not email_otp or (sess_email_code and (email_otp != sess_email_code or sess_email_target != new_officer_email)):
+                messages.error(request, 'Email OTP verification failed for new officer email. Please verify OTP.')
+                return redirect('tpo_dashboard')
+
+        # 4. Verify Phone OTP if phone changed
+        if new_officer_phone != tpo.phone:
+            sess_phone_code = request.session.get('otp_phone_code')
+            sess_phone_target = request.session.get('otp_phone_target', '')
+            if not phone_otp or (sess_phone_code and (phone_otp != sess_phone_code or sess_phone_target != new_officer_phone)):
+                messages.error(request, 'Mobile OTP verification failed for new officer phone. Please verify OTP.')
+                return redirect('tpo_dashboard')
+
+        # 5. Record Handover History & Update Officer Profile
+        tpo.previous_officer_name = tpo.user_name
+        tpo.previous_officer_email = tpo.email
+        tpo.previous_officer_phone = tpo.phone
+        tpo.last_handover_at = timezone.now()
+
+        tpo.user_name = new_officer_name
+        tpo.email = new_officer_email
+        tpo.phone = new_officer_phone
+
+        if 'new_tpo_photo' in request.FILES:
+            tpo.tpo_photo = request.FILES['new_tpo_photo']
+        if 'new_work_id_proof' in request.FILES:
+            tpo.work_id_proof = request.FILES['new_work_id_proof']
+        if 'transfer_order_doc' in request.FILES:
+            tpo.transfer_order_doc = request.FILES['transfer_order_doc']
+
+        if new_password and len(new_password) >= 6:
+            tpo.password = make_password(new_password)
+
+        tpo.save()
+
+        # Update active session
+        request.session['tpo_name'] = tpo.user_name
+        request.session['tpo_email'] = tpo.email
+        request.session.modified = True
+
+        messages.success(
+            request,
+            f'🎉 T&P Officer Handover Completed Successfully! Account ownership, student records, and institutional unique code ({tpo.unique_code}) have been seamlessly transferred to {tpo.user_name} ({tpo.email}).'
+        )
+        return redirect('tpo_dashboard')
+
+    return redirect('tpo_dashboard')
+
+
+def api_tpo_batches_branches(request, tpo_id):
+    """API to fetch dynamic custom batches and branches configured by a TPO"""
+    try:
+        tpo = TPOffice.objects.get(id=tpo_id)
+        return JsonResponse({
+            'status': 'success',
+            'college_name': tpo.college_name,
+            'unique_code': tpo.unique_code,
+            'batches': tpo.batches,
+            'branches': tpo.branches,
+            'campuses': tpo.campuses
+        })
+    except TPOffice.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'TPO not found.'}, status=404)
+

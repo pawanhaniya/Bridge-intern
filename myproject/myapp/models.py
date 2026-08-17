@@ -332,6 +332,12 @@ class TPOffice(models.Model):
     principal_phone = models.CharField(max_length=20, blank=True, null=True)
     work_id_proof = models.FileField(upload_to='tpo_work_ids/', storage=get_raw_storage, null=True, blank=True)
     college_letter_proof = models.FileField(upload_to='tpo_college_letters/', storage=get_raw_storage, null=True, blank=True)
+    tpo_photo = models.ImageField(upload_to='tpo_photos/', null=True, blank=True)
+    transfer_order_doc = models.FileField(upload_to='tpo_transfer_orders/', storage=get_raw_storage, null=True, blank=True, help_text="Official TPO Change / Transfer Order Document")
+    previous_officer_name = models.CharField(max_length=150, blank=True, null=True)
+    previous_officer_email = models.EmailField(blank=True, null=True)
+    previous_officer_phone = models.CharField(max_length=20, blank=True, null=True)
+    last_handover_at = models.DateTimeField(null=True, blank=True)
     custom_batches = models.TextField(blank=True, null=True, default='2024, 2025, 2026, 2027, 2028', help_text="Comma-separated custom passout batches")
     custom_branches = models.TextField(blank=True, null=True, default='CSE, IT, Mechanical, Civil, Electrical, ECE, AI/DS', help_text="Comma-separated custom branches")
     is_verified = models.BooleanField(default=False, help_text="Approved by Super Admin")
@@ -341,6 +347,15 @@ class TPOffice(models.Model):
 
     def __str__(self):
         return f"{self.user_name} ({self.college_name} - {self.unique_code})"
+
+    @property
+    def photo_url(self):
+        try:
+            if self.tpo_photo and hasattr(self.tpo_photo, 'url') and self.tpo_photo.url:
+                return self.tpo_photo.url
+        except Exception:
+            pass
+        return '/static/myapp/profile1.jpeg'
 
     @property
     def is_online(self):

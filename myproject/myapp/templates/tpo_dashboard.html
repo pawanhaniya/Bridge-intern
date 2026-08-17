@@ -9,27 +9,39 @@
     <!-- Top Welcome & College Unique Code Banner -->
     <div class="glass-panel-solid tilt-card reveal-3d" style="padding: 28px 32px; border-radius: var(--radius-xl); margin-bottom: 28px; border-left: 6px solid #4f46e5;">
         <div class="tilt-card-content" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
-            <div style="display: flex; align-items: center; gap: 16px;">
-                <div style="width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 6px 20px rgba(79, 70, 229, 0.25);">
-                    🎓
+            <div style="display: flex; align-items: center; gap: 18px;">
+                <!-- TPO Profile Photo with 1-Click Update Action -->
+                <div style="position: relative; width: 68px; height: 68px; flex-shrink: 0;">
+                    <img src="{{ tpo.photo_url }}" alt="{{ tpo.user_name }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid white; box-shadow: 0 4px 14px rgba(79,70,229,0.25);">
+                    <button type="button" onclick="openTpoPhotoModal()" style="position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; border-radius: 50%; background: #4f46e5; color: white; border: 2px solid white; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;" title="Update Profile Photo">
+                        📷
+                    </button>
                 </div>
                 <div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <h1 style="font-family: var(--font-display); font-size: 24px; font-weight: 800; color: #1e293b; margin: 0;">
                             {{ tpo.user_name }}
                         </h1>
                         <span style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">
-                            ✓ Verified T&amp;P Officer
+                            ✓ Verified Placement Officer
                         </span>
+                        {% if tpo.last_handover_at %}
+                            <span style="background: #f0fdf4; color: #166534; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid #bbf7d0;" title="Successor transferred on {{ tpo.last_handover_at|date:'d M Y' }}">
+                                🔄 Successor Active
+                            </span>
+                        {% endif %}
                     </div>
                     <p style="font-size: 13px; color: var(--text-muted); margin: 2px 0 0 0;">
                         {{ tpo.designation }} &bull; <strong style="color: #334155;">{{ tpo.college_name }}</strong>
                     </p>
+                    <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
+                        📧 {{ tpo.email }} &bull; 📱 {{ tpo.phone }}
+                    </div>
                 </div>
             </div>
 
-            <!-- College Unique Code Sharing Pill -->
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <!-- College Unique Code Sharing & Settings Actions -->
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <div style="background: #f1f5f9; border: 1px dashed #6366f1; border-radius: var(--radius-md); padding: 8px 16px; display: flex; align-items: center; gap: 10px;">
                     <div>
                         <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: #6366f1;">College TPO Unique Code</div>
@@ -40,7 +52,15 @@
                     </button>
                 </div>
 
-                <a href="{% url 'tpo_logout' %}" class="btn-material btn-secondary" style="font-size: 12px; padding: 10px 18px; color: #ef4444; border-color: #fca5a5;">
+                <button type="button" onclick="openTpoHandoverModal()" class="btn-material btn-primary btn-pill" style="font-size: 12px; padding: 9px 16px; background: linear-gradient(135deg, #0284c7, #2563eb);" title="Transfer account to successor / new college TPO">
+                    🔄 Handover / Change Officer
+                </button>
+
+                <button type="button" onclick="openTpoPasswordModal()" class="btn-material btn-secondary btn-pill" style="font-size: 12px; padding: 9px 14px;">
+                    🔒 Change Password
+                </button>
+
+                <a href="{% url 'tpo_logout' %}" class="btn-material btn-secondary btn-pill" style="font-size: 12px; padding: 9px 14px; color: #ef4444; border-color: #fca5a5;">
                     Sign Out
                 </a>
             </div>
@@ -840,5 +860,333 @@ function openDirectMessageModal(type, targetId, targetName, defaultSubject) {
 function closeDirectMessageModal() {
     document.getElementById('directMsgModal').style.display = 'none';
 }
+
+function openTpoPhotoModal() {
+    document.getElementById('tpoPhotoModal').style.display = 'flex';
+}
+function closeTpoPhotoModal() {
+    document.getElementById('tpoPhotoModal').style.display = 'none';
+}
+
+function openTpoPasswordModal() {
+    document.getElementById('tpoPasswordModal').style.display = 'flex';
+}
+function closeTpoPasswordModal() {
+    document.getElementById('tpoPasswordModal').style.display = 'none';
+}
+
+function openTpoHandoverModal() {
+    document.getElementById('tpoHandoverModal').style.display = 'flex';
+}
+function closeTpoHandoverModal() {
+    document.getElementById('tpoHandoverModal').style.display = 'none';
+}
+
+// Handover Email OTP Dispatch & Verification
+function sendHandoverEmailOtp() {
+    const email = document.getElementById('handover_new_email').value.trim();
+    if (!email || !email.includes('@')) {
+        alert('Please enter a valid official email for the new TPO.');
+        return;
+    }
+    const btn = document.getElementById('sendHandoverEmailOtpBtn');
+    btn.disabled = true;
+    btn.innerText = 'Sending...';
+
+    const formData = new FormData();
+    formData.append('target', email);
+    formData.append('otp_type', 'email');
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch('/send_otp', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(d => {
+        if (d.status === 'success') {
+            document.getElementById('handoverEmailOtpWrap').style.display = 'flex';
+            document.getElementById('handoverEmailBadge').innerText = 'OTP Sent';
+            document.getElementById('handoverEmailBadge').style.background = '#fef3c7';
+            document.getElementById('handoverEmailBadge').style.color = '#92400e';
+            alert(d.message || 'OTP sent to new officer email!');
+        } else {
+            alert(d.message || 'Failed to send OTP.');
+        }
+    })
+    .catch(() => alert('Network error sending OTP.'))
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerText = 'Resend OTP';
+    });
+}
+
+function verifyHandoverEmailOtp() {
+    const code = document.getElementById('handover_email_otp').value.trim();
+    if (code.length !== 6) {
+        alert('Please enter the 6-digit OTP code.');
+        return;
+    }
+    const formData = new FormData();
+    formData.append('otp_type', 'email');
+    formData.append('otp_code', code);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch('/verify_otp', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(d => {
+        if (d.status === 'success') {
+            document.getElementById('handoverEmailBadge').innerText = '✓ Verified';
+            document.getElementById('handoverEmailBadge').style.background = '#ecfdf5';
+            document.getElementById('handoverEmailBadge').style.color = '#065f46';
+            document.getElementById('handover_email_otp').disabled = true;
+            document.getElementById('verifyHandoverEmailOtpBtn').disabled = true;
+            document.getElementById('verifyHandoverEmailOtpBtn').innerText = '✓';
+        } else {
+            alert(d.message || 'Invalid OTP code.');
+        }
+    })
+    .catch(() => alert('Error verifying OTP.'));
+}
+
+// Handover Phone OTP Dispatch & Verification
+function sendHandoverPhoneOtp() {
+    const phone = document.getElementById('handover_new_phone').value.trim();
+    if (!phone || phone.length < 10) {
+        alert('Please enter a valid 10-digit mobile number for the new TPO.');
+        return;
+    }
+    const btn = document.getElementById('sendHandoverPhoneOtpBtn');
+    btn.disabled = true;
+    btn.innerText = 'Sending...';
+
+    const formData = new FormData();
+    formData.append('target', phone);
+    formData.append('otp_type', 'phone');
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch('/send_otp', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(d => {
+        if (d.status === 'success') {
+            document.getElementById('handoverPhoneOtpWrap').style.display = 'flex';
+            document.getElementById('handoverPhoneBadge').innerText = 'OTP Sent';
+            document.getElementById('handoverPhoneBadge').style.background = '#fef3c7';
+            document.getElementById('handoverPhoneBadge').style.color = '#92400e';
+            alert(d.message || 'OTP sent to new officer mobile!');
+        } else {
+            alert(d.message || 'Failed to send OTP.');
+        }
+    })
+    .catch(() => alert('Network error sending OTP.'))
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerText = 'Resend OTP';
+    });
+}
+
+function verifyHandoverPhoneOtp() {
+    const code = document.getElementById('handover_phone_otp').value.trim();
+    if (code.length !== 6) {
+        alert('Please enter the 6-digit OTP code.');
+        return;
+    }
+    const formData = new FormData();
+    formData.append('otp_type', 'phone');
+    formData.append('otp_code', code);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch('/verify_otp', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(d => {
+        if (d.status === 'success') {
+            document.getElementById('handoverPhoneBadge').innerText = '✓ Verified';
+            document.getElementById('handoverPhoneBadge').style.background = '#ecfdf5';
+            document.getElementById('handoverPhoneBadge').style.color = '#065f46';
+            document.getElementById('handover_phone_otp').disabled = true;
+            document.getElementById('verifyHandoverPhoneOtpBtn').disabled = true;
+            document.getElementById('verifyHandoverPhoneOtpBtn').innerText = '✓';
+        } else {
+            alert(d.message || 'Invalid OTP code.');
+        }
+    })
+    .catch(() => alert('Error verifying OTP.'));
+}
 </script>
+
+<!-- MODAL: UPDATE TPO PROFILE PHOTO -->
+<div id="tpoPhotoModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 440px; width: 100%; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">📷</span>
+                <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Update TPO Profile Photo
+                </h3>
+            </div>
+            <button type="button" onclick="closeTpoPhotoModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'tpo_update_profile_photo' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div style="text-align: center; margin-bottom: 18px;">
+                <img src="{{ tpo.photo_url }}" alt="{{ tpo.user_name }}" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #4f46e5; margin-bottom: 12px;">
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label" for="tpo_photo_input">Select New Photo (JPG, PNG, WEBP)</label>
+                    <input type="file" id="tpo_photo_input" name="photo" class="form-control" accept="image/*" required>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeTpoPhotoModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-primary" style="font-weight: 700;">Upload Photo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: CHANGE TPO PASSWORD -->
+<div id="tpoPasswordModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 440px; width: 100%; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">🔒</span>
+                <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 800; color: #1e293b; margin: 0;">
+                    Change T&amp;P Officer Password
+                </h3>
+            </div>
+            <button type="button" onclick="closeTpoPasswordModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <form method="POST" action="{% url 'tpo_change_password' %}">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="tpo_current_pwd">Current Password *</label>
+                <input type="password" id="tpo_current_pwd" name="current_password" class="form-control" required placeholder="Enter current password">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="tpo_new_pwd">New Password * (Min 6 chars)</label>
+                <input type="password" id="tpo_new_pwd" name="new_password" class="form-control" minlength="6" required placeholder="Enter new password">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label class="form-label" for="tpo_confirm_pwd">Confirm New Password *</label>
+                <input type="password" id="tpo_confirm_pwd" name="confirm_password" class="form-control" minlength="6" required placeholder="Re-enter new password">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeTpoPasswordModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-primary" style="font-weight: 700;">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: TPO HANDOVER / CHANGE OFFICER WORKFLOW -->
+<div id="tpoHandoverModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: white; border-radius: var(--radius-xl); max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span style="font-size: 28px;">🔄</span>
+                <div>
+                    <h3 style="font-family: var(--font-display); font-size: 19px; font-weight: 800; color: #1e293b; margin: 0;">
+                        TPO Change / Successor Handover Request
+                    </h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
+                        Transfer placement cell management to the newly appointed officer
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="closeTpoHandoverModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <!-- Institutional Data Preservation Guarantee Notice -->
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 20px; font-size: 12.5px; color: #1e40af; line-height: 1.5;">
+            <strong>🛡️ Data Continuity Guaranteed:</strong><br>
+            When completing this handover, the College Unique Code (<strong>{{ tpo.unique_code }}</strong>), all verified student records (<strong>{{ total_verified_students }}</strong> students), registered campuses, custom batches, custom branches, drive notices, and company conversations will <strong>remain completely intact</strong> and transfer seamlessly to the new officer.
+        </div>
+
+        <form method="POST" action="{% url 'tpo_handover_transfer' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" for="handover_new_name">New T&amp;P Officer Full Name *</label>
+                <input type="text" id="handover_new_name" name="new_officer_name" class="form-control" placeholder="e.g. Dr. Rajesh Kumar Verma" required>
+            </div>
+
+            <!-- New Email with Real-Time OTP -->
+            <div class="form-group" style="margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label class="form-label" for="handover_new_email" style="margin: 0;">New Official Email Address *</label>
+                    <span id="handoverEmailBadge" class="badge" style="background: #f1f5f9; color: #64748b; font-size: 10px;">Verification Required</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="email" id="handover_new_email" name="new_officer_email" class="form-control" placeholder="new.tpo@college.edu.in" required>
+                    <button type="button" id="sendHandoverEmailOtpBtn" onclick="sendHandoverEmailOtp()" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px;">
+                        Send OTP
+                    </button>
+                </div>
+                <div id="handoverEmailOtpWrap" style="display: none; margin-top: 8px; gap: 8px;">
+                    <input type="text" id="handover_email_otp" name="email_otp" class="form-control" placeholder="Enter 6-digit Email OTP" maxlength="6" style="letter-spacing: 3px; font-weight: 700;">
+                    <button type="button" id="verifyHandoverEmailOtpBtn" onclick="verifyHandoverEmailOtp()" class="btn-material btn-primary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px;">
+                        Verify OTP
+                    </button>
+                </div>
+            </div>
+
+            <!-- New Phone with Real-Time OTP -->
+            <div class="form-group" style="margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label class="form-label" for="handover_new_phone" style="margin: 0;">New Official Mobile Number *</label>
+                    <span id="handoverPhoneBadge" class="badge" style="background: #f1f5f9; color: #64748b; font-size: 10px;">Verification Required</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="tel" id="handover_new_phone" name="new_officer_phone" class="form-control" placeholder="10-digit mobile number" maxlength="10" required>
+                    <button type="button" id="sendHandoverPhoneOtpBtn" onclick="sendHandoverPhoneOtp()" class="btn-material btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px;">
+                        Send OTP
+                    </button>
+                </div>
+                <div id="handoverPhoneOtpWrap" style="display: none; margin-top: 8px; gap: 8px;">
+                    <input type="text" id="handover_phone_otp" name="phone_otp" class="form-control" placeholder="Enter 6-digit Mobile OTP" maxlength="6" style="letter-spacing: 3px; font-weight: 700;">
+                    <button type="button" id="verifyHandoverPhoneOtpBtn" onclick="verifyHandoverPhoneOtp()" class="btn-material btn-primary" style="white-space: nowrap; font-size: 12px; padding: 8px 14px;">
+                        Verify OTP
+                    </button>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="form-group">
+                    <label class="form-label" for="new_tpo_photo">New Officer Photo</label>
+                    <input type="file" id="new_tpo_photo" name="new_tpo_photo" class="form-control" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="new_work_id_proof">New Officer Work ID Proof</label>
+                    <input type="file" id="new_work_id_proof" name="new_work_id_proof" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" for="transfer_order_doc">📜 Official TPO Change / Transfer Order Document *</label>
+                <input type="file" id="transfer_order_doc" name="transfer_order_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                <small style="font-size: 11px; color: var(--text-muted);">Principal / Registrar issued official appointment or handover notification.</small>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; background: #fff5f5; padding: 14px; border-radius: var(--radius-md); border: 1px solid #fed7d7;">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="handover_curr_pwd" style="color: #991b1b;">Current TPO Password * (Authorize)</label>
+                    <input type="password" id="handover_curr_pwd" name="current_password" class="form-control" placeholder="Your existing password" required>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="handover_new_pwd" style="color: #991b1b;">New Officer Password (Optional)</label>
+                    <input type="password" id="handover_new_pwd" name="new_password" class="form-control" placeholder="Leave blank to keep same" minlength="6">
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeTpoHandoverModal()" class="btn-material btn-secondary">Cancel</button>
+                <button type="submit" class="btn-material btn-accent" style="font-weight: 700; background: #2563eb;">
+                    🚀 Complete Handover &amp; Transfer Ownership
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
